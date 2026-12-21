@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "telegram-mini-app-frontend",
+  "main": "src/index.js",
+  "upload_source_maps": true,
+  // Set this to today's date
+  "compatibility_date": "2026-12-21",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  }
+}
