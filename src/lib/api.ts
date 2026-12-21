@@ -1,0 +1,183 @@
+import { API_URL } from "./config";
+import { getInitData } from "./telegram";
+import type { Cart, Category, Order, Paginated, Payment, Product } from "./types";
+
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Rate-limit friendliness.
+// The backend allows 5 requests per 2 seconds per IP. A page can fire several
+// requests at once, so every request takes a "slot" and slots are spaced 450ms
+// apart (~2.2 requests/second). If the server still says 429 we wait and retry.
+// ---------------------------------------------------------------------------
+const MIN_GAP_MS = 450;
+const MAX_RETRIES = 3;
+const REQUEST_TIMEOUT_MS = 60_000; // free hosting can take ~1 min to wake up
+
+let nextSlot = 0;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function takeSlot() {
+  const now = Date.now();
+  const start = Math.max(now, nextSlot);
+  nextSlot = start + MIN_GAP_MS;
+  if (start > now) await sleep(start - now);
+}
+
+// ---------------------------------------------------------------------------
+// Small in-memory cache for public GETs (categories, products) so going back
+// and forth between pages does not spend requests.
+// ---------------------------------------------------------------------------
+const cache = new Map<string, { expires: number; value: unknown }>();
+const inflight = new Map<string, Promise<unknown>>();
+
+interface Options {
+  method?: "GET" | "POST" | "PUT" | "DELETE";
+  body?: unknown;
+  /** Send the Telegram login. Only for routes that need it (avoids CORS preflights on public reads). */
+  auth?: boolean;
+  /** Cache a GET response for this many milliseconds. */
+  cacheMs?: number;
+}
+
+interface Envelope<T> {
+  success: boolean;
+  data: T;
+  message?: string;
+  pagination?: { total: number };
+}
+
+async function send<T>(path: string, opts: Options): Promise<Envelope<T>> {
+  const headers: Record<string, string> = {};
+  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  if (opts.auth) headers["Authorization"] = `tma ${getInitData()}`;
+
+  for (let attempt = 0; ; attempt++) {
+    await takeSlot();
+
+    let res: Response;
+    try {
+      res = await fetch(`${API_URL}${path}`, {
+        method: opts.method ?? "GET",
+        headers,
+        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch {
+      throw new ApiError(0, "Cannot reach the server. Check your connection and try again.");
+    }
+
+    // Too many requests: short waits (burst limit) are retried, long ones are reported.
+    if (res.status === 429) {
+      const retryAfter = Number(res.headers.get("retry-after")) || 2;
+      if (attempt < MAX_RETRIES && retryAfter <= 5) {
+        nextSlot = Math.max(nextSlot, Date.now() + retryAfter * 1000);
+        continue;
+      }
+      throw new ApiError(429, "Too many requests. Please wait a moment and try again.");
+    }
+
+    if (res.status === 204) return { success: true, data: undefined as T };
+
+    let json: Envelope<T> | null = null;
+    try {
+      json = (await res.json()) as Envelope<T>;
+    } catch {
+      /* non-JSON response */
+    }
+
+    if (!res.ok || !json?.success) {
+      throw new ApiError(res.status, json?.message ?? "Something went wrong. Please try again.");
+    }
+    return json;
+  }
+}
+
+async function request<T>(path: string, opts: Options = {}): Promise<Envelope<T>> {
+  const cacheable = (opts.method ?? "GET") === "GET" && opts.cacheMs;
+  if (!cacheable) return send<T>(path, opts);
+
+  const hit = cache.get(path);
+  if (hit && hit.expires > Date.now()) return hit.value as Envelope<T>;
+
+  // Two components asking for the same URL at once share one request.
+  const pending = inflight.get(path);
+  if (pending) return pending as Promise<Envelope<T>>;
+
+  const promise = send<T>(path, opts)
+    .then((value) => {
+      cache.set(path, { expires: Date.now() + opts.cacheMs!, value });
+      return value;
+    })
+    .finally(() => inflight.delete(path));
+  inflight.set(path, promise);
+  return promise;
+}
+
+// ---------------------------------------------------------------------------
+// Endpoints
+// ---------------------------------------------------------------------------
+const PAGE_SIZE = 20;
+
+export const api = {
+  categories: async () =>
+    (await request<Category[]>("/api/categories", { cacheMs: 60_000 })).data,
+
+  products: async (offset = 0, categoryId?: number): Promise<Paginated<Product>> => {
+    const q = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
+    if (categoryId) q.set("category_id", String(categoryId));
+    const r = await request<Product[]>(`/api/products?${q}`, { cacheMs: 30_000 });
+    return { items: r.data, total: r.pagination?.total ?? r.data.length };
+  },
+
+  product: async (id: string) =>
+    (await request<Product>(`/api/products/${encodeURIComponent(id)}`, { cacheMs: 15_000 })).data,
+
+  cart: async () => (await request<Cart>("/api/cart", { auth: true })).data,
+
+  setCartItem: async (variantId: number, quantity: number) =>
+    (
+      await request<{ id: number; variant_id: number; quantity: number }>("/api/cart/items", {
+        method: "PUT",
+        auth: true,
+        body: { variant_id: variantId, quantity },
+      })
+    ).data,
+
+  removeCartItem: async (variantId: number) => {
+    await request<void>(`/api/cart/items/${variantId}`, { method: "DELETE", auth: true });
+  },
+
+  createOrder: async () =>
+    (await request<Order>("/api/orders", { method: "POST", auth: true })).data,
+
+  orders: async (offset = 0): Promise<Paginated<Order>> => {
+    const r = await request<Order[]>(`/api/orders?limit=${PAGE_SIZE}&offset=${offset}`, { auth: true });
+    return { items: r.data, total: r.pagination?.total ?? r.data.length };
+  },
+
+  order: async (id: string) =>
+    (await request<Order>(`/api/orders/${encodeURIComponent(id)}`, { auth: true })).data,
+
+  cancelOrder: async (id: number) =>
+    (await request<Order>(`/api/orders/${id}/cancel`, { method: "POST", auth: true })).data,
+
+  createPayment: async (orderId: number, paymentMethod: string) =>
+    (
+      await request<Payment>(`/api/orders/${orderId}/payments`, {
+        method: "POST",
+        auth: true,
+        body: { payment_method: paymentMethod },
+      })
+    ).data,
+};
+
+/** Forget cached products (call after something changes stock, e.g. placing an order). */
+export const clearCache = () => cache.clear();
