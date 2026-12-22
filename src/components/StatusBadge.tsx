@@ -6,10 +6,12 @@ const LABELS: Record<string, string> = {
   delivered: "Delivered",
   cancelled: "Cancelled",
   refunded: "Refunded",
-  completed: "Confirmed",
+  completed: "Completed",
   failed: "Failed",
 };
 
-export function StatusBadge({ status }: { status: string }) {
-  return <span className={`status status-${status}`}>{LABELS[status] ?? status}</span>;
+export function StatusBadge({ status, payment }: { status: string; payment?: boolean }) {
+  // A "completed" payment means the money was confirmed, not that the order is over.
+  const label = payment && status === "completed" ? "Confirmed" : (LABELS[status] ?? status);
+  return <span className={`status status-${status}`}>{label}</span>;
 }

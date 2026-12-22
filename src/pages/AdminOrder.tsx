@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { AdminHeader, AdminOnly } from "../components/AdminBits";
-import { CourierForm } from "../components/Delivery";
+import { CourierForm, DeliveryTracking } from "../components/Delivery";
 import { ErrorBox, Loading } from "../components/Feedback";
 import { StatusBadge } from "../components/StatusBadge";
 import { useToast } from "../context/ToastContext";
@@ -17,6 +17,7 @@ const NEXT: Partial<Record<OrderStatus, { status: OrderStatus; label: string }>>
   paid: { status: "processing", label: "Start preparing" },
   processing: { status: "shipped", label: "Mark as shipped" },
   shipped: { status: "delivered", label: "Mark as delivered" },
+  delivered: { status: "completed", label: "Mark as completed" },
 };
 
 type Act = (question: string, action: () => Promise<AdminOrder>, done: string) => void;
@@ -102,12 +103,14 @@ export function OrderView({ order, busy, act }: { order: AdminOrder; busy: boole
                   <b>{methodLabel(p.payment_method)}</b>
                   <span>{money(p.amount)}</span>
                 </div>
-                <StatusBadge status={p.status} />
+                <StatusBadge status={p.status} payment />
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      <DeliveryTracking order={order} />
 
       {(order.status === "paid" || order.status === "processing" || order.status === "shipped") && (
         <CourierForm

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useToast } from "../context/ToastContext";
+import { formatDateTime } from "../lib/format";
 import { tg } from "../lib/telegram";
 import type { Order, OrderStatus } from "../lib/types";
 
@@ -9,6 +10,7 @@ const STEPS: [OrderStatus, string][] = [
   ["processing", "Preparing"],
   ["shipped", "On the way"],
   ["delivered", "Delivered"],
+  ["completed", "Completed"],
 ];
 
 /** Where the order is, plus the courier's tracking link and code once it has left. */
@@ -32,11 +34,16 @@ export function DeliveryTracking({ order }: { order: Order }) {
     <section className="panel">
       <h3>Delivery</h3>
       <ol className="steps">
-        {STEPS.map(([status, label], i) => (
-          <li key={status} className={i <= current ? "done" : ""} aria-current={i === current ? "step" : undefined}>
-            {label}
-          </li>
-        ))}
+        {STEPS.map(([status, label], i) => {
+          // "Ordered" is the order date, for orders placed before times were recorded.
+          const at = order.status_times?.[status] ?? (status === "pending" ? order.created_at : undefined);
+          return (
+            <li key={status} className={i <= current ? "done" : ""} aria-current={i === current ? "step" : undefined}>
+              <span>{label}</span>
+              {i <= current && at && <time dateTime={at}>{formatDateTime(at)}</time>}
+            </li>
+          );
+        })}
       </ol>
       {order.delivery_company && (
         <div className="line">

@@ -181,6 +181,9 @@ export const api = {
   cancelOrder: async (id: number) =>
     (await request<Order>(`/api/orders/${id}/cancel`, { method: "POST", auth: true })).data,
 
+  confirmReceived: async (id: number) =>
+    (await request<Order>(`/api/orders/${id}/received`, { method: "POST", auth: true })).data,
+
   createPayment: async (orderId: number, paymentMethod: string) =>
     (
       await request<Payment>(`/api/orders/${orderId}/payments`, {

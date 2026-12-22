@@ -14,6 +14,7 @@ const FILTERS: [label: string, status: OrderStatus | ""][] = [
   ["Processing", "processing"],
   ["Shipped", "shipped"],
   ["Delivered", "delivered"],
+  ["Completed", "completed"],
   ["Cancelled", "cancelled"],
   ["Refunded", "refunded"],
 ];

@@ -76,6 +76,7 @@ export type OrderStatus =
   | "processing"
   | "shipped"
   | "delivered"
+  | "completed"
   | "cancelled"
   | "refunded";
 
@@ -128,4 +129,6 @@ export interface Order {
   delivery_company?: string | null;
   tracking_code?: string | null;
   tracking_url?: string | null;
+  /** When the order reached each status (ISO times). */
+  status_times?: Partial<Record<OrderStatus, string>>;
 }

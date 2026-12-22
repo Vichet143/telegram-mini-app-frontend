@@ -26,7 +26,7 @@ export function OrderDetailPage() {
 
   // While the order is moving, check for a new status so the screen updates by itself.
   const status = order?.status;
-  const moving = status === "pending" || status === "paid" || status === "processing" || status === "shipped";
+  const moving = status === "pending" || status === "paid" || status === "processing" || status === "shipped" || status === "delivered";
   useEffect(() => {
     if (!moving) return;
     const timer = setInterval(() => {
@@ -52,6 +52,20 @@ export function OrderDetailPage() {
       toast("Payment request sent", "success");
     } catch (e) {
       toast(e instanceof Error ? e.message : "Could not start the payment", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function received() {
+    if (!order) return;
+    if (!(await confirmAction("Do you have your parcel? This completes the order."))) return;
+    setBusy(true);
+    try {
+      setData(await api.confirmReceived(order.id));
+      toast("Thank you!", "success");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not update the order", "error");
     } finally {
       setBusy(false);
     }
@@ -83,6 +97,11 @@ export function OrderDetailPage() {
       </div>
 
       <DeliveryTracking order={order} />
+      {(order.status === "shipped" || order.status === "delivered") && (
+        <button className="btn btn-primary received-btn" disabled={busy} onClick={received}>
+          ✅ I received my order
+        </button>
+      )}
 
       <ul className="list">
         {order.order_items.map((item) => {
@@ -115,7 +134,7 @@ export function OrderDetailPage() {
               <span>
                 {methodLabel(p.payment_method)} · {money(p.amount)}
               </span>
-              <StatusBadge status={p.status} />
+              <StatusBadge status={p.status} payment />
             </div>
           ))}
           {openPayment && (
