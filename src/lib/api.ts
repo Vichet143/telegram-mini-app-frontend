@@ -226,6 +226,7 @@ export const adminApi = {
   updateCategory: (id: number, b: Partial<CategoryInput>) => write<Category>(`/api/categories/${id}`, "PATCH", b),
 
   deleteCategory: (id: number) => write<void>(`/api/categories/${id}`, "DELETE"),
+  deleteVariant: (id: number) => write<void>(`/api/variants/${id}`, "DELETE"),
   deleteProduct: (id: number) => write<void>(`/api/products/${id}`, "DELETE"),
 
   createProduct: (b: ProductInput) => write<Product>("/api/products", "POST", b),
