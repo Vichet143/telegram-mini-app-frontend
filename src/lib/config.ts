@@ -10,9 +10,11 @@ export const CURRENCY: string = import.meta.env.VITE_CURRENCY ?? "USD";
 export const PAYMENT_METHODS = [
   { value: "cash_on_delivery", label: "Cash on delivery", hint: "Pay when you receive your order" },
   { value: "bank_transfer", label: "Bank transfer", hint: "The shop will contact you with the account details" },
-  { value: "khqr", label: "KHQR", hint: "The shop will send you a QR code to pay" },
 ] as const;
 
-/** Text for a stored payment_method, including orders the shop accepted without one. */
+// Stored on past orders but no longer offered to customers.
+const OTHER_LABELS: Record<string, string> = { confirmed_by_shop: "Confirmed by shop", khqr: "KHQR" };
+
+/** Text for a stored payment_method. */
 export const methodLabel = (value: string) =>
-  value === "confirmed_by_shop" ? "Confirmed by shop" : (PAYMENT_METHODS.find((m) => m.value === value)?.label ?? value);
+  PAYMENT_METHODS.find((m) => m.value === value)?.label ?? OTHER_LABELS[value] ?? value;

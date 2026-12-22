@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Empty, Loading, LoginNotice } from "../components/Feedback";
+import { PaymentMethods } from "../components/PaymentMethods";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
 import { api, clearCache } from "../lib/api";
+import { methodLabel, PAYMENT_METHODS } from "../lib/config";
 import { money, primaryImage, variantLabel } from "../lib/format";
 import { confirmAction, haptic } from "../lib/telegram";
 
@@ -12,6 +14,7 @@ export function CartPage() {
   const toast = useToast();
   const navigate = useNavigate();
   const [busy, setBusy] = useState<number | "order" | null>(null);
+  const [method, setMethod] = useState<string>(PAYMENT_METHODS[0].value);
 
   if (!loggedIn) {
     return (
@@ -47,13 +50,19 @@ export function CartPage() {
   }
 
   async function placeOrder() {
-    if (!(await confirmAction(`Place order for ${money(cart.total)}?`))) return;
+    if (!(await confirmAction(`Place order for ${money(cart.total)}, paying by ${methodLabel(method)}?`))) return;
     setBusy("order");
     try {
       const order = await api.createOrder();
       clearCache(); // stock changed
-      await refresh();
-      toast("Order placed", "success");
+      // The shop is told about an order when its payment is sent, so send it right away.
+      const sent = await api.createPayment(order.id, method).then(
+        () => true,
+        () => false,
+      );
+      await refresh().catch(() => {});
+      if (sent) toast("Order placed", "success");
+      else toast("Almost done: tap Pay to send your order to the shop.", "error");
       navigate(`/orders/${order.id}`, { replace: true });
     } catch (e) {
       toast(e instanceof Error ? e.message : "Could not place the order", "error");
@@ -112,6 +121,11 @@ export function CartPage() {
           );
         })}
       </ul>
+
+      <section className="panel checkout">
+        <h3>How would you like to pay?</h3>
+        <PaymentMethods value={method} onChange={setMethod} />
+      </section>
 
       <div className="bottom-bar column">
         <div className="total">

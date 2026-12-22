@@ -255,6 +255,7 @@ ul.list > .line { padding: 10px 0; border-bottom: 1px solid #ece3db; }
 .method.active { border-color: var(--accent); }
 .method input { margin-top: 3px; accent-color: var(--accent); }
 .method span { display: flex; flex-direction: column; }
+.checkout { margin-bottom: 130px; } /* room to scroll above the Place order bar */
 
 /* ---------- admin ---------- */
 .page-head { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 8px; margin-bottom: 16px; }

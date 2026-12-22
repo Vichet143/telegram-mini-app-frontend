@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { ErrorBox, Loading, LoginNotice } from "../components/Feedback";
+import { PaymentMethods } from "../components/PaymentMethods";
 import { StatusBadge } from "../components/StatusBadge";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
@@ -112,17 +113,7 @@ export function OrderDetailPage() {
       {needsPayment && (
         <section className="panel">
           <h3>How would you like to pay?</h3>
-          <div className="methods">
-            {PAYMENT_METHODS.map((m) => (
-              <label key={m.value} className={`method ${method === m.value ? "active" : ""}`}>
-                <input type="radio" name="method" value={m.value} checked={method === m.value} onChange={() => setMethod(m.value)} />
-                <span>
-                  <strong>{m.label}</strong>
-                  <span className="muted small">{m.hint}</span>
-                </span>
-              </label>
-            ))}
-          </div>
+          <PaymentMethods value={method} onChange={setMethod} />
           <button className="btn btn-primary" disabled={busy} onClick={pay}>
             {busy ? "Please wait…" : `Pay ${money(order.total_amount)}`}
           </button>
