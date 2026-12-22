@@ -1,5 +1,6 @@
 interface TelegramWebApp {
   initData: string;
+  initDataUnsafe?: { user?: { first_name?: string } };
   colorScheme?: "light" | "dark";
   ready(): void;
   expand(): void;
@@ -35,8 +36,8 @@ export function initTelegram() {
   if (!app) return;
   app.ready();
   app.expand();
-  app.setHeaderColor?.("bg_color");
-  app.setBackgroundColor?.("bg_color");
+  app.setHeaderColor?.("#ffffff");
+  app.setBackgroundColor?.("#ffffff");
 }
 
 export function haptic(kind: "tap" | "success" | "error") {

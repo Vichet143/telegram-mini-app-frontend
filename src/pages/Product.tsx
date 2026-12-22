@@ -88,40 +88,57 @@ export function ProductPage() {
 
   return (
     <>
-      <div className="gallery">
-        {images.length > 0 ? (
-          <img
-            src={images[Math.min(imageIndex, images.length - 1)]!.image_url}
-            alt={product.name}
-            referrerPolicy="no-referrer"
-          />
-        ) : (
-          <div className="img-placeholder big">👕</div>
+      <div className="hero-wrap">
+        <div className="product-top">
+          <button className="round-btn" onClick={() => navigate(-1)} aria-label="Back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5M11 6l-6 6 6 6" />
+            </svg>
+          </button>
+          <h2>Product Details</h2>
+          <span style={{ width: 40 }} />
+        </div>
+        <div className="gallery">
+          {images.length > 0 ? (
+            <img
+              src={images[Math.min(imageIndex, images.length - 1)]!.image_url}
+              alt={product.name}
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <div className="img-placeholder big">👕</div>
+          )}
+        </div>
+        {images.length > 1 && (
+          <div className="thumbs">
+            {images.map((img, i) => (
+              <button
+                key={img.id}
+                className={`thumb ${i === imageIndex ? "active" : ""}`}
+                onClick={() => setImageIndex(i)}
+                aria-label={`Photo ${i + 1}`}
+              >
+                <img src={img.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
+              </button>
+            ))}
+          </div>
         )}
       </div>
-      {images.length > 1 && (
-        <div className="thumbs">
-          {images.map((img, i) => (
-            <button
-              key={img.id}
-              className={`thumb ${i === imageIndex ? "active" : ""}`}
-              onClick={() => setImageIndex(i)}
-              aria-label={`Photo ${i + 1}`}
-            >
-              <img src={img.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
-            </button>
-          ))}
-        </div>
-      )}
 
       <section className="detail">
-        <h1>{product.name}</h1>
-        <div className="price">{money(product.price)}</div>
-        {product.description && <p className="desc">{product.description}</p>}
+        <div className="detail-head">
+          <h1>{product.name}</h1>
+        </div>
+        {product.description && (
+          <>
+            <h3 className="section-title">Product Details</h3>
+            <p className="desc">{product.description}</p>
+          </>
+        )}
 
         {sizes.length > 0 && (
           <div className="option">
-            <div className="option-label">Size</div>
+            <div className="option-label">Select Size</div>
             <div className="options">
               {sizes.map((s) => (
                 <button
@@ -139,7 +156,9 @@ export function ProductPage() {
 
         {colors.length > 0 && (
           <div className="option">
-            <div className="option-label">Color</div>
+            <div className="option-label">
+              Select Color{color && <b>: {color}</b>}
+            </div>
             <div className="options">
               {colors.map((c) => (
                 <button
@@ -168,13 +187,17 @@ export function ProductPage() {
       </section>
 
       <div className="bottom-bar">
+        <div className="bar-price">
+          <span>Total Price</span>
+          <strong>{money(product.price)}</strong>
+        </div>
         {inCart > 0 && (
           <button className="btn btn-secondary" onClick={() => navigate("/cart")}>
             View cart
           </button>
         )}
         <button className="btn btn-primary grow" disabled={!canAdd} onClick={addToCart}>
-          {soldOut ? "Sold out" : adding ? "Adding…" : "Add to cart"}
+          {soldOut ? "Sold out" : adding ? "Adding…" : "Add to Cart"}
         </button>
       </div>
     </>
