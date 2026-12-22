@@ -1,6 +1,6 @@
 import { API_URL } from "./config";
 import { getInitData } from "./telegram";
-import type { Cart, Category, Image, Me, Order, Paginated, Payment, Product, Variant } from "./types";
+import type { Cart, Category, Dashboard, Image, Me, Order, Paginated, Payment, Product, Variant } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -220,6 +220,7 @@ export interface VariantInput {
 }
 
 export const adminApi = {
+  dashboard: async () => (await request<Dashboard>("/api/admin/dashboard", { auth: true })).data,
   uploadImage: async (photo: Blob) => (await write<{ url: string }>("/api/uploads", "POST", photo)).url,
 
   createCategory: (b: CategoryInput) => write<Category>("/api/categories", "POST", b),

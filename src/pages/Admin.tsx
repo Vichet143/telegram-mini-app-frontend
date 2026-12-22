@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AdminHeader, AdminOnly } from "../components/AdminBits";
+import { AdminDashboard } from "../components/AdminDashboard";
 import { CategoryImage } from "../components/CategoryImage";
 import { Empty, ErrorBox, Loading } from "../components/Feedback";
 import { api } from "../lib/api";
@@ -103,20 +104,24 @@ function CategoriesTab() {
   );
 }
 
+const TABS = { dashboard: "Dashboard", products: "Products", categories: "Categories" } as const;
+type Tab = keyof typeof TABS;
+// Remembered so that coming back from an edit screen opens the same tab.
+let lastTab: Tab = "dashboard";
+
 export function AdminPage() {
-  const [tab, setTab] = useState<"products" | "categories">("products");
+  const [tab, setTab] = useState<Tab>(lastTab);
   return (
     <AdminOnly>
       <AdminHeader title="Manage shop" back={false} />
-      <div className="seg" role="tablist">
-        <button role="tab" aria-selected={tab === "products"} className={tab === "products" ? "active" : ""} onClick={() => setTab("products")}>
-          Products
-        </button>
-        <button role="tab" aria-selected={tab === "categories"} className={tab === "categories" ? "active" : ""} onClick={() => setTab("categories")}>
-          Categories
-        </button>
+      <div className="seg seg-3" role="tablist">
+        {(Object.keys(TABS) as Tab[]).map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "active" : ""} onClick={() => setTab((lastTab = t))}>
+            {TABS[t]}
+          </button>
+        ))}
       </div>
-      {tab === "products" ? <ProductsTab /> : <CategoriesTab />}
+      {tab === "dashboard" ? <AdminDashboard /> : tab === "products" ? <ProductsTab /> : <CategoriesTab />}
     </AdminOnly>
   );
 }

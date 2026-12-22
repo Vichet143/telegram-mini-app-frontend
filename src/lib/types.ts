@@ -100,6 +100,18 @@ export interface OrderItem {
   };
 }
 
+export interface Dashboard {
+  sales: number;
+  sales_30_days: number;
+  orders: number;
+  pending: number;
+  to_ship: number;
+  products: number;
+  low_stock_count: number;
+  low_stock: (Pick<Variant, "id" | "size" | "color" | "stock_quantity"> & { products: { id: number; name: string } })[];
+  recent_orders: (Pick<Order, "id" | "total_amount" | "status" | "created_at"> & { users: { first_name: string } | null })[];
+}
+
 export interface Order {
   id: number;
   total_amount: number;
