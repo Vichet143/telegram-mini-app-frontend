@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { AdminHeader, AdminOnly, Field } from "../components/AdminBits";
+import { AdminHeader, AdminOnly, DeleteButton, Field } from "../components/AdminBits";
 import { ErrorBox, Loading } from "../components/Feedback";
 import { useToast } from "../context/ToastContext";
 import { adminApi, api } from "../lib/api";
@@ -294,6 +294,7 @@ function ProductEditor() {
         <>
           <Variants product={product.data} onChanged={product.reload} />
           <Images product={product.data} onChanged={product.reload} />
+          <DeleteButton kind="product" name={product.data.name} onDelete={() => adminApi.deleteProduct(product.data!.id)} />
         </>
       )}
     </>

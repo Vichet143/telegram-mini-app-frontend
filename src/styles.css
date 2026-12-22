@@ -113,6 +113,11 @@ svg { display: block; }
 }
 .cat-circle img { width: 100%; height: 100%; object-fit: cover; }
 .cat-circle svg { width: 24px; height: 24px; }
+.cat-circle .cat-emoji { font-size: 28px; line-height: 1; overflow: visible; }
+.row-img .cat-emoji { font-size: 40px; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; margin-top: 6px; }
+.icon-opt { aspect-ratio: 1; padding: 0; font-size: 26px; border: 2px solid transparent; border-radius: 14px; background: var(--bg2); }
+.icon-opt.active { border-color: var(--accent); background: var(--accent-soft); }
 .cat span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cat.active { color: var(--text); font-weight: 600; }
 .cat.active .cat-circle { border-color: var(--accent); background: var(--accent); color: #fff; }
@@ -203,6 +208,7 @@ svg { display: block; }
 .btn-secondary { background: var(--accent-soft); color: var(--accent); }
 .btn-danger { background: transparent; color: var(--danger); border: 1.5px solid var(--danger); }
 .btn[aria-disabled="true"] { opacity: 0.6; }
+.delete-btn { display: flex; width: 100%; margin-top: 24px; }
 .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .icon-btn { align-self: flex-start; border: none; background: none; color: var(--hint); font-size: 16px; padding: 6px; }
 

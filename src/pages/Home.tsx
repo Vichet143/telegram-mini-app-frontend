@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { CategoryImage } from "../components/CategoryImage";
 import { Empty, ErrorBox, Loading, LoginNotice } from "../components/Feedback";
 import { ProductCard } from "../components/ProductCard";
 import { useCart } from "../context/CartContext";
@@ -131,11 +132,7 @@ export function Home() {
                 onClick={() => setCategoryId(c.id)}
               >
                 <span className="cat-circle">
-                  {c.image_url ? (
-                    <img src={c.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                  ) : (
-                    c.name.charAt(0).toUpperCase()
-                  )}
+                  <CategoryImage url={c.image_url} fallback={c.name.charAt(0).toUpperCase()} />
                 </span>
                 <span>{c.name}</span>
               </button>

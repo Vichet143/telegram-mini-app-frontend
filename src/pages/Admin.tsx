@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AdminHeader, AdminOnly } from "../components/AdminBits";
+import { CategoryImage } from "../components/CategoryImage";
 import { Empty, ErrorBox, Loading } from "../components/Feedback";
 import { api } from "../lib/api";
 import { money, primaryImage } from "../lib/format";
@@ -86,7 +87,7 @@ function CategoriesTab() {
             <li key={c.id}>
               <Link to={`/admin/category/${c.id}`} className="row">
                 <div className="row-img">
-                  {c.image_url ? <img src={c.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span>🗂️</span>}
+                  <CategoryImage url={c.image_url} fallback={<span>🗂️</span>} />
                 </div>
                 <div className="row-main">
                   <div className="row-title">{c.name}</div>

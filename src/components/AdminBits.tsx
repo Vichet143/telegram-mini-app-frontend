@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loading } from "./Feedback";
 import { useIsAdmin } from "../lib/useIsAdmin";
+import { useToast } from "../context/ToastContext";
+import { confirmAction } from "../lib/telegram";
 
 export function AdminHeader({ title, back = true, right }: { title: string; back?: boolean; right?: ReactNode }) {
   const navigate = useNavigate();
@@ -35,6 +37,34 @@ export function AdminOnly({ children }: { children: ReactNode }) {
     );
   }
   return <>{children}</>;
+}
+
+/** Red button that asks "are you sure?" before deleting, then goes back to the admin list. */
+export function DeleteButton({ kind, name, onDelete }: { kind: "product" | "category"; name: string; onDelete: () => Promise<unknown> }) {
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+
+  async function remove() {
+    // Telegram popups allow 256 characters, so long names are cut.
+    const short = name.length > 60 ? `${name.slice(0, 60)}…` : name;
+    if (!(await confirmAction(`Delete the ${kind} "${short}"? This can't be undone.`))) return;
+    setBusy(true);
+    try {
+      await onDelete();
+      toast(kind === "product" ? "Product deleted" : "Category deleted", "success");
+      navigate("/admin", { replace: true });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not delete", "error");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button type="button" className="btn btn-danger delete-btn" disabled={busy} onClick={remove}>
+      {busy ? "Deleting…" : `Delete ${kind}`}
+    </button>
+  );
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {

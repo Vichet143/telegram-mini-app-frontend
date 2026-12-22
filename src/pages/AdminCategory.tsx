@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { AdminHeader, AdminOnly, Field } from "../components/AdminBits";
+import { AdminHeader, AdminOnly, DeleteButton, Field } from "../components/AdminBits";
 import { ErrorBox, Loading } from "../components/Feedback";
 import { useToast } from "../context/ToastContext";
 import { adminApi, api } from "../lib/api";
+import { ICON_GROUPS, iconFrom, iconUrl } from "../lib/icons";
 import { prepareImage } from "../lib/image";
 import { useAsync } from "../lib/useAsync";
 
@@ -22,6 +23,7 @@ function CategoryForm() {
   const [imageUrl, setImageUrl] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
+  const [mode, setMode] = useState<"icon" | "photo">("icon");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -36,6 +38,7 @@ function CategoryForm() {
       setName(existing.name);
       setDescription(existing.description);
       setImageUrl(existing.image_url);
+      setMode(iconFrom(existing.image_url) ? "icon" : "photo");
     }
   }, [existing]);
 
@@ -47,7 +50,7 @@ function CategoryForm() {
     e.preventDefault();
     const body = { name: name.trim(), description: description.trim(), image_url: imageUrl.trim() };
     if (!body.name || !body.description) return toast("Name and description are required.", "error");
-    if (!photo && !body.image_url) return toast("Choose a photo.", "error");
+    if (!photo && !body.image_url) return toast("Choose an icon or a photo.", "error");
 
     setSaving(true);
     try {
@@ -77,24 +80,69 @@ function CategoryForm() {
         <Field label="Description">
           <textarea value={description} maxLength={1000} rows={3} onChange={(e) => setDescription(e.target.value)} placeholder="Short description" />
         </Field>
-        <label className="btn btn-secondary">
-          {preview || imageUrl ? "Change photo" : "+ Choose photo"}
-          <input
-            className="file-input"
-            type="file"
-            accept="image/*"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) setPhoto(file);
-              e.target.value = "";
+        <div className="seg" role="tablist" aria-label="Category picture">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "icon"}
+            className={mode === "icon" ? "active" : ""}
+            onClick={() => {
+              setMode("icon");
+              setPhoto(null);
             }}
-          />
-        </label>
-        {(preview || imageUrl) && <img className="preview" src={preview || imageUrl} alt="" referrerPolicy="no-referrer" />}
+          >
+            Icon
+          </button>
+          <button type="button" role="tab" aria-selected={mode === "photo"} className={mode === "photo" ? "active" : ""} onClick={() => setMode("photo")}>
+            Photo
+          </button>
+        </div>
+        {mode === "icon" ? (
+          ICON_GROUPS.map((group) => (
+            <div key={group.title}>
+              <div className="field-hint">{group.title}</div>
+              <div className="icon-grid">
+                {group.icons.map((icon) => (
+                  <button
+                    key={icon}
+                    type="button"
+                    className={`icon-opt ${iconFrom(imageUrl) === icon ? "active" : ""}`}
+                    aria-pressed={iconFrom(imageUrl) === icon}
+                    onClick={() => setImageUrl(iconUrl(icon))}
+                  >
+                    {icon}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))
+        ) : (
+          <>
+            <label className="btn btn-secondary">
+              {preview || (imageUrl && !iconFrom(imageUrl)) ? "Change photo" : "+ Choose photo"}
+              <input
+                className="file-input"
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) setPhoto(file);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {preview ? (
+              <img className="preview" src={preview} alt="" />
+            ) : (
+              imageUrl && !iconFrom(imageUrl) && <img className="preview" src={imageUrl} alt="" referrerPolicy="no-referrer" />
+            )}
+          </>
+        )}
         <button className="btn btn-primary" disabled={saving}>
           {saving ? "Saving…" : isNew ? "Add category" : "Save changes"}
         </button>
       </form>
+      {existing && <DeleteButton kind="category" name={existing.name} onDelete={() => adminApi.deleteCategory(existing.id)} />}
     </>
   );
 }
