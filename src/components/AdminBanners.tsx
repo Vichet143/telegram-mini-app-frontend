@@ -14,7 +14,7 @@ export function AdminBanners() {
         + New banner
       </Link>
       {data.length === 0 ? (
-        <Empty icon="🖼️" title="No banners yet" text="Until you add one, the home screen shows your newest products." />
+        <Empty icon="🖼️" title="No banners yet" text="Until you add one, the home screen shows a plain welcome card." />
       ) : (
         <ul className="list">
           {data.map((b) => (

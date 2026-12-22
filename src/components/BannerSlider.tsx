@@ -1,18 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { money, primaryImage } from "../lib/format";
-import type { Banner, Product } from "../lib/types";
+import type { Banner } from "../lib/types";
 
 const SLIDE_MS = 4500;
-const MAX_SLIDES = 5;
 
 interface Slide {
   key: number;
   image: string;
-  tag?: string;
   title: string;
   text: string;
-  to?: string; // where tapping goes; without it, down to the product list
 }
 
 const SlideBody = ({ slide }: { slide: Slide }) => (
@@ -21,7 +16,6 @@ const SlideBody = ({ slide }: { slide: Slide }) => (
     {/* A banner with no words is shown as the picture alone. */}
     {(slide.title || slide.text) && (
       <div className="slide-text">
-        {slide.tag && <span className="slide-tag">{slide.tag}</span>}
         {slide.title && <h2>{slide.title}</h2>}
         <div className="slide-foot">
           <span>{slide.text}</span>
@@ -32,15 +26,9 @@ const SlideBody = ({ slide }: { slide: Slide }) => (
   </>
 );
 
-/** Swipeable home banner: the admin's banners, or else the newest products with a photo. */
-export function BannerSlider({ banners, products }: { banners: Banner[]; products: Product[] }) {
-  const slides: Slide[] =
-    banners.length > 0
-      ? banners.map((b) => ({ key: b.id, image: b.image_url, title: b.title, text: b.subtitle }))
-      : products
-          .filter((p) => primaryImage(p.product_images))
-          .slice(0, MAX_SLIDES)
-          .map((p) => ({ key: p.id, image: primaryImage(p.product_images)!, tag: "New arrival", title: p.name, text: money(p.price), to: `/product/${p.id}` }));
+/** Swipeable home banner showing the admin's banners; a welcome card until there are some. */
+export function BannerSlider({ banners }: { banners: Banner[] }) {
+  const slides: Slide[] = banners.map((b) => ({ key: b.id, image: b.image_url, title: b.title, text: b.subtitle }));
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [held, setHeld] = useState(false);
@@ -85,17 +73,11 @@ export function BannerSlider({ banners, products }: { banners: Banner[]; product
         onTouchEnd={() => setHeld(false)}
         onPointerLeave={() => setHeld(false)}
       >
-        {slides.map((s) =>
-          s.to ? (
-            <Link key={s.key} to={s.to} className="slide">
-              <SlideBody slide={s} />
-            </Link>
-          ) : (
-            <button key={s.key} type="button" className="slide" onClick={() => document.getElementById("products")?.scrollIntoView({ behavior: "smooth" })}>
-              <SlideBody slide={s} />
-            </button>
-          ),
-        )}
+        {slides.map((s) => (
+          <button key={s.key} type="button" className="slide" onClick={() => document.getElementById("products")?.scrollIntoView({ behavior: "smooth" })}>
+            <SlideBody slide={s} />
+          </button>
+        ))}
       </div>
       {slides.length > 1 && (
         <div className="slider-dots">
