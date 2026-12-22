@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { tg } from "../lib/telegram";
+import { useIsAdmin } from "../lib/useIsAdmin";
 
 /** Shows Telegram's native Back button on every page except the home page. */
 function useTelegramBackButton() {
@@ -49,7 +50,16 @@ const OrdersIcon = () => (
   </svg>
 );
 
+const AdminIcon = () => (
+  <svg {...icon}>
+    <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+    <circle cx="16" cy="7" r="2" />
+    <circle cx="8" cy="17" r="2" />
+  </svg>
+);
+
 export function Layout() {
+  const isAdmin = useIsAdmin();
   const { count } = useCart();
   const { pathname } = useLocation();
   useTelegramBackButton();
@@ -77,6 +87,11 @@ export function Layout() {
         <NavLink to="/orders" className="tab" aria-label="Orders">
           <OrdersIcon />
         </NavLink>
+        {isAdmin && (
+          <NavLink to="/admin" className="tab" aria-label="Manage shop">
+            <AdminIcon />
+          </NavLink>
+        )}
       </nav>
     </div>
   );

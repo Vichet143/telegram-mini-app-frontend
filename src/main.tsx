@@ -5,6 +5,9 @@ import { Layout } from "./components/Layout";
 import { CartProvider } from "./context/CartContext";
 import { ToastProvider } from "./context/ToastContext";
 import { initTelegram } from "./lib/telegram";
+import { AdminPage } from "./pages/Admin";
+import { AdminCategoryPage } from "./pages/AdminCategory";
+import { AdminProductPage } from "./pages/AdminProduct";
 import { CartPage } from "./pages/Cart";
 import { Home } from "./pages/Home";
 import { OrderDetailPage } from "./pages/OrderDetail";
@@ -27,6 +30,9 @@ createRoot(document.getElementById("root")!).render(
               <Route path="/cart" element={<CartPage />} />
               <Route path="/orders" element={<OrdersPage />} />
               <Route path="/orders/:id" element={<OrderDetailPage />} />
+              <Route path="/admin" element={<AdminPage />} />
+              <Route path="/admin/product/:id" element={<AdminProductPage />} />
+              <Route path="/admin/category/:id" element={<AdminCategoryPage />} />
               <Route path="*" element={<Home />} />
             </Route>
           </Routes>

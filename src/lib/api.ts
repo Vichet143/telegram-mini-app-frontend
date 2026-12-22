@@ -1,6 +1,6 @@
 import { API_URL } from "./config";
 import { getInitData } from "./telegram";
-import type { Cart, Category, Order, Paginated, Payment, Product } from "./types";
+import type { Cart, Category, Image, Me, Order, Paginated, Payment, Product, Variant } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -39,7 +39,7 @@ const cache = new Map<string, { expires: number; value: unknown }>();
 const inflight = new Map<string, Promise<unknown>>();
 
 interface Options {
-  method?: "GET" | "POST" | "PUT" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   /** Send the Telegram login. Only for routes that need it (avoids CORS preflights on public reads). */
   auth?: boolean;
@@ -130,15 +130,26 @@ export const api = {
   categories: async () =>
     (await request<Category[]>("/api/categories", { cacheMs: 60_000 })).data,
 
-  products: async (offset = 0, categoryId?: number): Promise<Paginated<Product>> => {
+  /** `asAdmin` also returns inactive products and skips the cache (admin screens only). */
+  products: async (offset = 0, categoryId?: number, asAdmin = false): Promise<Paginated<Product>> => {
     const q = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
     if (categoryId) q.set("category_id", String(categoryId));
-    const r = await request<Product[]>(`/api/products?${q}`, { cacheMs: 30_000 });
+    const r = await request<Product[]>(
+      `/api/products?${q}`,
+      asAdmin ? { auth: true } : { cacheMs: 30_000 },
+    );
     return { items: r.data, total: r.pagination?.total ?? r.data.length };
   },
 
-  product: async (id: string) =>
-    (await request<Product>(`/api/products/${encodeURIComponent(id)}`, { cacheMs: 15_000 })).data,
+  product: async (id: string, asAdmin = false) =>
+    (
+      await request<Product>(
+        `/api/products/${encodeURIComponent(id)}`,
+        asAdmin ? { auth: true } : { cacheMs: 15_000 },
+      )
+    ).data,
+
+  me: async () => (await request<Me>("/api/me", { auth: true })).data,
 
   cart: async () => (await request<Cart>("/api/cart", { auth: true })).data,
 
@@ -177,6 +188,50 @@ export const api = {
         body: { payment_method: paymentMethod },
       })
     ).data,
+};
+
+// ---------------------------------------------------------------------------
+// Admin (the backend only accepts these from Telegram ids listed in ADMIN_TELEGRAM_IDS)
+// ---------------------------------------------------------------------------
+const write = async <T>(path: string, method: "POST" | "PATCH" | "DELETE", body?: unknown) => {
+  const r = await request<T>(path, { method, auth: true, body });
+  clearCache(); // shoppers should see the change right away
+  return r.data;
+};
+
+export interface CategoryInput {
+  name: string;
+  description: string;
+  image_url: string;
+}
+export interface ProductInput {
+  category_id: number;
+  name: string;
+  description: string;
+  price: number;
+  is_active: boolean;
+}
+export interface VariantInput {
+  size: string | null;
+  color: string | null;
+  sku: string;
+  stock_quantity: number;
+}
+
+export const adminApi = {
+  createCategory: (b: CategoryInput) => write<Category>("/api/categories", "POST", b),
+  updateCategory: (id: number, b: Partial<CategoryInput>) => write<Category>(`/api/categories/${id}`, "PATCH", b),
+
+  createProduct: (b: ProductInput) => write<Product>("/api/products", "POST", b),
+  updateProduct: (id: number, b: Partial<ProductInput>) => write<Product>(`/api/products/${id}`, "PATCH", b),
+
+  createVariant: (productId: number, b: VariantInput) => write<Variant>(`/api/products/${productId}/variants`, "POST", b),
+  updateVariant: (id: number, b: Partial<VariantInput>) => write<Variant>(`/api/variants/${id}`, "PATCH", b),
+
+  addImage: (productId: number, image_url: string, is_primary: boolean) =>
+    write<Image>(`/api/products/${productId}/images`, "POST", { image_url, is_primary }),
+  setPrimaryImage: (id: number) => write<void>(`/api/images/${id}/primary`, "POST"),
+  deleteImage: (id: number) => write<void>(`/api/images/${id}`, "DELETE"),
 };
 
 /** Forget cached products (call after something changes stock, e.g. placing an order). */

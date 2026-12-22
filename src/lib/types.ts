@@ -11,6 +11,14 @@ export interface ProductImage {
   is_primary: boolean;
 }
 
+export type Image = ProductImage;
+
+export interface Me {
+  id: number;
+  telegram_id: number;
+  is_admin: boolean;
+}
+
 export interface Variant {
   id: number;
   product_id: number;
