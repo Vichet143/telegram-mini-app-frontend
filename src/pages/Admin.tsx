@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AdminHeader, AdminOnly } from "../components/AdminBits";
 import { AdminDashboard } from "../components/AdminDashboard";
+import { AdminOrders } from "../components/AdminOrders";
 import { CategoryImage } from "../components/CategoryImage";
 import { Empty, ErrorBox, Loading } from "../components/Feedback";
 import { api } from "../lib/api";
@@ -104,7 +105,7 @@ function CategoriesTab() {
   );
 }
 
-const TABS = { dashboard: "Dashboard", products: "Products", categories: "Categories" } as const;
+const TABS = { dashboard: "Dashboard", orders: "Orders", products: "Products", categories: "Categories" } as const;
 type Tab = keyof typeof TABS;
 // Remembered so that coming back from an edit screen opens the same tab.
 let lastTab: Tab = "dashboard";
@@ -114,14 +115,14 @@ export function AdminPage() {
   return (
     <AdminOnly>
       <AdminHeader title="Manage shop" back={false} />
-      <div className="seg seg-3" role="tablist">
+      <div className="seg seg-4" role="tablist">
         {(Object.keys(TABS) as Tab[]).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "active" : ""} onClick={() => setTab((lastTab = t))}>
             {TABS[t]}
           </button>
         ))}
       </div>
-      {tab === "dashboard" ? <AdminDashboard /> : tab === "products" ? <ProductsTab /> : <CategoriesTab />}
+      {tab === "dashboard" ? <AdminDashboard /> : tab === "orders" ? <AdminOrders /> : tab === "products" ? <ProductsTab /> : <CategoriesTab />}
     </AdminOnly>
   );
 }

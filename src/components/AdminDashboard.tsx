@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { adminApi } from "../lib/api";
-import { formatDate, money, variantLabel } from "../lib/format";
+import { money, variantLabel } from "../lib/format";
 import type { Dashboard } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
+import { OrderLink } from "./AdminOrders";
 import { ErrorBox, Loading } from "./Feedback";
-import { StatusBadge } from "./StatusBadge";
 
 const Glyph = ({ children }: { children: ReactNode }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -93,26 +93,11 @@ export function DashboardView({ data }: { data: Dashboard }) {
           <p className="dash-empty">No orders yet.</p>
         ) : (
           <ul>
-            {data.recent_orders.map((o) => {
-              const name = o.users?.first_name ?? "Customer";
-              return (
-                <li key={o.id} className="dash-row">
-                  <span className="dash-avatar" aria-hidden="true">
-                    {[...name][0]?.toUpperCase()}
-                  </span>
-                  <div className="dash-main">
-                    <b>{name}</b>
-                    <span>
-                      #{o.id} · {formatDate(o.created_at)}
-                    </span>
-                  </div>
-                  <div className="dash-side">
-                    <b>{money(o.total_amount)}</b>
-                    <StatusBadge status={o.status} />
-                  </div>
-                </li>
-              );
-            })}
+            {data.recent_orders.map((o) => (
+              <li key={o.id}>
+                <OrderLink order={o} />
+              </li>
+            ))}
           </ul>
         )}
       </Card>

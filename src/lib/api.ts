@@ -1,6 +1,6 @@
 import { API_URL } from "./config";
 import { getInitData } from "./telegram";
-import type { Cart, Category, Dashboard, Image, Me, Order, Paginated, Payment, Product, Variant } from "./types";
+import type { AdminOrder, AdminOrderSummary, Cart, Category, Dashboard, Image, Me, Order, Paginated, Payment, Product, Variant } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -220,6 +220,16 @@ export interface VariantInput {
 }
 
 export const adminApi = {
+  orders: async (offset = 0, status = ""): Promise<Paginated<AdminOrderSummary>> => {
+    const q = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
+    if (status) q.set("status", status);
+    const r = await request<AdminOrderSummary[]>(`/api/admin/orders?${q}`, { auth: true });
+    return { items: r.data, total: r.pagination?.total ?? r.data.length };
+  },
+  order: async (id: string) => (await request<AdminOrder>(`/api/admin/orders/${encodeURIComponent(id)}`, { auth: true })).data,
+  setOrderStatus: (id: number, status: string) => write<AdminOrder>(`/api/admin/orders/${id}/status`, "PATCH", { status }),
+  setPaymentStatus: (paymentId: number, status: string) => write<AdminOrder>(`/api/admin/payments/${paymentId}/status`, "PATCH", { status }),
+
   dashboard: async () => (await request<Dashboard>("/api/admin/dashboard", { auth: true })).data,
   uploadImage: async (photo: Blob) => (await write<{ url: string }>("/api/uploads", "POST", photo)).url,
 

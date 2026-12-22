@@ -6,6 +6,7 @@ interface TelegramWebApp {
   expand(): void;
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
+  openTelegramLink?(url: string): void;
   showConfirm?(message: string, cb: (ok: boolean) => void): void;
   BackButton: {
     show(): void;

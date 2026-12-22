@@ -109,8 +109,14 @@ export interface Dashboard {
   products: number;
   low_stock_count: number;
   low_stock: (Pick<Variant, "id" | "size" | "color" | "stock_quantity"> & { products: { id: number; name: string } })[];
-  recent_orders: (Pick<Order, "id" | "total_amount" | "status" | "created_at"> & { users: { first_name: string } | null })[];
+  recent_orders: AdminOrderSummary[];
 }
+
+export type AdminOrderSummary = Pick<Order, "id" | "total_amount" | "status" | "created_at"> & {
+  users: { first_name: string; username?: string | null } | null;
+};
+
+export type AdminOrder = Order & { users: { first_name: string; username: string | null } | null };
 
 export interface Order {
   id: number;

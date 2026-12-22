@@ -338,7 +338,13 @@ a.row { color: inherit; }
 }
 
 /* ---------- admin dashboard ---------- */
-.seg-3 { grid-template-columns: repeat(3, 1fr); }
+.seg-4 { grid-template-columns: repeat(4, auto); }
+.seg-4 button { padding: 9px 4px; font-size: 13px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.chips button { flex: none; padding: 7px 14px; border: 1px solid #efe8e2; border-radius: 999px; background: #fff; color: var(--hint); font-size: 13px; font-weight: 600; }
+.chips button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.list-card { padding-block: 2px; }
+.order-actions { display: flex; flex-direction: column; gap: 10px; }
 .dash { display: flex; flex-direction: column; gap: 14px; }
 .sales {
   display: flex; flex-direction: column; gap: 4px; padding: 20px; border-radius: 22px; color: #fff;
