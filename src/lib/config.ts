@@ -1,4 +1,7 @@
-export const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:5000").replace(/\/+$/, "");
+// In dev, requests go to the Vite dev server (same origin), which proxies /api to VITE_API_URL (see vite.config.ts).
+export const API_URL = import.meta.env.DEV
+  ? ""
+  : (import.meta.env.VITE_API_URL ?? "http://localhost:5000").replace(/\/+$/, "");
 export const STORE_NAME: string = import.meta.env.VITE_STORE_NAME ?? "Thrift Studio";
 export const CURRENCY: string = import.meta.env.VITE_CURRENCY ?? "USD";
 

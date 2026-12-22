@@ -9,6 +9,7 @@ import { haptic } from "../lib/telegram";
 import type { Variant } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 
+const isCssColor = (c: string) => typeof CSS !== "undefined" && CSS.supports("color", c.toLowerCase());
 const unique = (values: (string | null)[]) => [...new Set(values.filter((v): v is string => !!v))];
 
 export function ProductPage() {
@@ -27,9 +28,9 @@ export function ProductPage() {
   const [imageIndex, setImageIndex] = useState(0);
   const [adding, setAdding] = useState(false);
 
-  // Pre-select the first variant that is in stock.
+  // Pre-select the first option of each kind (first size, first color), whether or not it is in stock.
   useEffect(() => {
-    const first = variants.find((v) => v.stock_quantity > 0) ?? variants[0];
+    const first = variants[0];
     setSize(first?.size ?? null);
     setColor(first?.color ?? null);
     setImageIndex(0);
@@ -128,7 +129,18 @@ export function ProductPage() {
       <section className="detail">
         <div className="detail-head">
           <h1>{product.name}</h1>
+          <div className="price">{money(product.price)}</div>
         </div>
+        {variant && (
+          <span className={`stock-pill ${variant.stock_quantity === 0 ? "out" : variant.stock_quantity <= 3 ? "low" : ""}`}>
+            {variant.stock_quantity === 0
+              ? "Sold out"
+              : variant.stock_quantity <= 3
+                ? `Only ${variant.stock_quantity} left`
+                : "In stock"}
+            {inCart > 0 && ` · ${inCart} in your cart`}
+          </span>
+        )}
         {product.description && (
           <>
             <h3 className="section-title">Product Details</h3>
@@ -143,8 +155,8 @@ export function ProductPage() {
               {sizes.map((s) => (
                 <button
                   key={s}
-                  className={`opt ${s === size ? "active" : ""}`}
-                  disabled={!available("size", s)}
+                  className={`opt ${s === size ? "active" : ""} ${available("size", s) ? "" : "oos"}`}
+                  aria-pressed={s === size}
                   onClick={() => pick("size", s)}
                 >
                   {s}
@@ -163,10 +175,11 @@ export function ProductPage() {
               {colors.map((c) => (
                 <button
                   key={c}
-                  className={`opt ${c === color ? "active" : ""}`}
-                  disabled={!available("color", c)}
+                  className={`opt ${c === color ? "active" : ""} ${available("color", c) ? "" : "oos"}`}
+                  aria-pressed={c === color}
                   onClick={() => pick("color", c)}
                 >
+                  {isCssColor(c) && <i className="swatch" style={{ background: c }} />}
                   {c}
                 </button>
               ))}
@@ -174,16 +187,6 @@ export function ProductPage() {
           </div>
         )}
 
-        {variant && (
-          <p className={`stock ${variant.stock_quantity === 0 ? "out" : variant.stock_quantity <= 3 ? "low" : ""}`}>
-            {variant.stock_quantity === 0
-              ? "Sold out"
-              : variant.stock_quantity <= 3
-                ? `Only ${variant.stock_quantity} left`
-                : "In stock"}
-            {inCart > 0 && ` · ${inCart} in your cart`}
-          </p>
-        )}
       </section>
 
       <div className="bottom-bar">
