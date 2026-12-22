@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { AdminHeader, AdminOnly } from "../components/AdminBits";
+import { CourierForm } from "../components/Delivery";
 import { ErrorBox, Loading } from "../components/Feedback";
 import { StatusBadge } from "../components/StatusBadge";
 import { useToast } from "../context/ToastContext";
@@ -107,6 +108,20 @@ export function OrderView({ order, busy, act }: { order: AdminOrder; busy: boole
           </ul>
         )}
       </section>
+
+      {(order.status === "paid" || order.status === "processing" || order.status === "shipped") && (
+        <CourierForm
+          order={order}
+          busy={busy}
+          onSave={(input) =>
+            act(
+              `Send order #${order.id} with ${input.company}? The customer will see the tracking details.`,
+              () => adminApi.setDelivery(order.id, input),
+              "Tracking saved",
+            )
+          }
+        />
+      )}
 
       <div className="order-actions">
         {order.status === "pending" && (

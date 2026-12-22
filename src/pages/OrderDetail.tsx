@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { DeliveryTracking } from "../components/Delivery";
 import { ErrorBox, Loading, LoginNotice } from "../components/Feedback";
 import { PaymentMethods } from "../components/PaymentMethods";
 import { StatusBadge } from "../components/StatusBadge";
@@ -22,6 +23,17 @@ export function OrderDetailPage() {
     () => (loggedIn ? api.order(id) : Promise.resolve(null)),
     [id, loggedIn],
   );
+
+  // While the order is moving, check for a new status so the screen updates by itself.
+  const status = order?.status;
+  const moving = status === "pending" || status === "paid" || status === "processing" || status === "shipped";
+  useEffect(() => {
+    if (!moving) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") api.order(id).then(setData, () => {});
+    }, 20_000);
+    return () => clearInterval(timer);
+  }, [id, moving, setData]);
 
   if (!loggedIn) return <LoginNotice />;
   if (loading) return <Loading rows={3} />;
@@ -69,6 +81,8 @@ export function OrderDetailPage() {
         </div>
         <StatusBadge status={order.status} />
       </div>
+
+      <DeliveryTracking order={order} />
 
       <ul className="list">
         {order.order_items.map((item) => {

@@ -125,4 +125,7 @@ export interface Order {
   created_at: string;
   order_items: OrderItem[];
   payments?: Payment[];
+  delivery_company?: string | null;
+  tracking_code?: string | null;
+  tracking_url?: string | null;
 }

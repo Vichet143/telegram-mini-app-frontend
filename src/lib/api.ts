@@ -228,6 +228,8 @@ export const adminApi = {
   },
   order: async (id: string) => (await request<AdminOrder>(`/api/admin/orders/${encodeURIComponent(id)}`, { auth: true })).data,
   acceptOrder: (id: number) => write<AdminOrder>(`/api/admin/orders/${id}/accept`, "POST"),
+  setDelivery: (id: number, b: { company: string; tracking_code: string; tracking_url: string }) =>
+    write<AdminOrder>(`/api/admin/orders/${id}/delivery`, "PATCH", b),
   setOrderStatus: (id: number, status: string) => write<AdminOrder>(`/api/admin/orders/${id}/status`, "PATCH", { status }),
   setPaymentStatus: (paymentId: number, status: string) => write<AdminOrder>(`/api/admin/payments/${paymentId}/status`, "PATCH", { status }),
 
