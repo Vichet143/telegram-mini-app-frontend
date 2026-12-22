@@ -4,6 +4,7 @@ import { AdminHeader, AdminOnly, Field } from "../components/AdminBits";
 import { ErrorBox, Loading } from "../components/Feedback";
 import { useToast } from "../context/ToastContext";
 import { adminApi, api } from "../lib/api";
+import { prepareImage } from "../lib/image";
 import { useAsync } from "../lib/useAsync";
 
 function CategoryForm() {
@@ -19,7 +20,16 @@ function CategoryForm() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!photo) return setPreview("");
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
 
   useEffect(() => {
     if (existing) {
@@ -37,10 +47,15 @@ function CategoryForm() {
     e.preventDefault();
     const body = { name: name.trim(), description: description.trim(), image_url: imageUrl.trim() };
     if (!body.name || !body.description) return toast("Name and description are required.", "error");
-    if (!/^https:\/\//i.test(body.image_url)) return toast("Image must be a link starting with https://", "error");
+    if (!photo && !body.image_url) return toast("Choose a photo.", "error");
 
     setSaving(true);
     try {
+      if (photo) {
+        body.image_url = await adminApi.uploadImage(await prepareImage(photo));
+        setImageUrl(body.image_url); // a retry after a failed save won't upload twice
+        setPhoto(null);
+      }
       if (isNew) await adminApi.createCategory(body);
       else await adminApi.updateCategory(Number(id), body);
       toast(isNew ? "Category added" : "Saved", "success");
@@ -62,10 +77,20 @@ function CategoryForm() {
         <Field label="Description">
           <textarea value={description} maxLength={1000} rows={3} onChange={(e) => setDescription(e.target.value)} placeholder="Short description" />
         </Field>
-        <Field label="Image link" hint="A public https:// link to a picture (for example from Imgur or Supabase Storage).">
-          <input type="url" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://…" />
-        </Field>
-        {imageUrl.startsWith("https://") && <img className="preview" src={imageUrl} alt="" referrerPolicy="no-referrer" />}
+        <label className="btn btn-secondary">
+          {preview || imageUrl ? "Change photo" : "+ Choose photo"}
+          <input
+            className="file-input"
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) setPhoto(file);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        {(preview || imageUrl) && <img className="preview" src={preview || imageUrl} alt="" referrerPolicy="no-referrer" />}
         <button className="btn btn-primary" disabled={saving}>
           {saving ? "Saving…" : isNew ? "Add category" : "Save changes"}
         </button>

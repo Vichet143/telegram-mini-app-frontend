@@ -56,7 +56,8 @@ interface Envelope<T> {
 
 async function send<T>(path: string, opts: Options): Promise<Envelope<T>> {
   const headers: Record<string, string> = {};
-  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  const file = opts.body instanceof Blob ? opts.body : null; // photo uploads are sent as-is
+  if (opts.body !== undefined) headers["Content-Type"] = file ? file.type : "application/json";
   if (opts.auth) headers["Authorization"] = `tma ${getInitData()}`;
 
   for (let attempt = 0; ; attempt++) {
@@ -67,7 +68,7 @@ async function send<T>(path: string, opts: Options): Promise<Envelope<T>> {
       res = await fetch(`${API_URL}${path}`, {
         method: opts.method ?? "GET",
         headers,
-        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+        body: file ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch {
@@ -219,6 +220,8 @@ export interface VariantInput {
 }
 
 export const adminApi = {
+  uploadImage: async (photo: Blob) => (await write<{ url: string }>("/api/uploads", "POST", photo)).url,
+
   createCategory: (b: CategoryInput) => write<Category>("/api/categories", "POST", b),
   updateCategory: (id: number, b: Partial<CategoryInput>) => write<Category>(`/api/categories/${id}`, "PATCH", b),
 

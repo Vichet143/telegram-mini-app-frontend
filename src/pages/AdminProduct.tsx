@@ -4,6 +4,7 @@ import { AdminHeader, AdminOnly, Field } from "../components/AdminBits";
 import { ErrorBox, Loading } from "../components/Feedback";
 import { useToast } from "../context/ToastContext";
 import { adminApi, api } from "../lib/api";
+import { prepareImage } from "../lib/image";
 import { confirmAction } from "../lib/telegram";
 import type { Category, Product, Variant } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
@@ -103,7 +104,6 @@ function VariantRow({ variant, onChanged }: { variant: Variant; onChanged: () =>
     <li className="variant">
       <div className="variant-main">
         <b>{[variant.size, variant.color].filter(Boolean).join(" · ") || "Default"}</b>
-        <span className="muted small">{variant.sku}</span>
       </div>
       <label className="stock-edit">
         <span className="muted small">Stock</span>
@@ -120,7 +120,6 @@ function Variants({ product, onChanged }: { product: Product; onChanged: () => v
   const toast = useToast();
   const [size, setSize] = useState("");
   const [color, setColor] = useState("");
-  const [sku, setSku] = useState("");
   const [stock, setStock] = useState("1");
   const [busy, setBusy] = useState(false);
 
@@ -128,9 +127,8 @@ function Variants({ product, onChanged }: { product: Product; onChanged: () => v
     e.preventDefault();
     const n = Number(stock);
     if (!Number.isInteger(n) || n < 0) return toast("Stock must be a whole number, 0 or more.", "error");
-    const slug = (v: string) => v.trim().toUpperCase().replace(/[^A-Z0-9]+/g, "");
-    // Blank SKU -> make one, e.g. P12-M-BLUE.
-    const code = sku.trim() || ["P" + product.id, slug(size), slug(color)].filter(Boolean).join("-");
+    // The API requires a unique SKU; admins don't need one, so make it here.
+    const code = `P${product.id}-${Date.now().toString(36).toUpperCase()}`;
 
     setBusy(true);
     try {
@@ -138,11 +136,10 @@ function Variants({ product, onChanged }: { product: Product; onChanged: () => v
       toast("Variant added", "success");
       setSize("");
       setColor("");
-      setSku("");
       setStock("1");
       onChanged();
     } catch (err) {
-      toast(errorText(err, "Could not add (is the SKU already used?)"), "error");
+      toast(errorText(err, "Could not add"), "error");
     } finally {
       setBusy(false);
     }
@@ -170,14 +167,9 @@ function Variants({ product, onChanged }: { product: Product; onChanged: () => v
             <input value={color} maxLength={50} onChange={(e) => setColor(e.target.value)} placeholder="Blue" />
           </Field>
         </div>
-        <div className="two">
-          <Field label="Stock">
-            <input inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, ""))} />
-          </Field>
-          <Field label="SKU" hint="Leave empty to generate one.">
-            <input value={sku} maxLength={64} onChange={(e) => setSku(e.target.value)} placeholder="auto" />
-          </Field>
-        </div>
+        <Field label="Stock">
+          <input inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, ""))} />
+        </Field>
         <button className="btn btn-secondary" disabled={busy}>
           {busy ? "Adding…" : "+ Add variant"}
         </button>
@@ -188,7 +180,6 @@ function Variants({ product, onChanged }: { product: Product; onChanged: () => v
 
 function Images({ product, onChanged }: { product: Product; onChanged: () => void }) {
   const toast = useToast();
-  const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const images = [...product.product_images].sort((a, b) => Number(b.is_primary) - Number(a.is_primary));
 
@@ -205,12 +196,23 @@ function Images({ product, onChanged }: { product: Product; onChanged: () => voi
     }
   }
 
-  async function add(e: FormEvent) {
-    e.preventDefault();
-    const link = url.trim();
-    if (!/^https:\/\//i.test(link)) return toast("Photo must be a link starting with https://", "error");
-    await run(() => adminApi.addImage(product.id, link, images.length === 0), "Photo added");
-    setUrl("");
+  async function upload(files: File[]) {
+    if (files.length === 0) return;
+    setBusy(true);
+    let added = 0;
+    try {
+      for (const file of files) {
+        const url = await adminApi.uploadImage(await prepareImage(file));
+        await adminApi.addImage(product.id, url, images.length === 0 && added === 0);
+        added++;
+      }
+      toast(added === 1 ? "Photo added" : `${added} photos added`, "success");
+    } catch (e) {
+      toast(errorText(e, "Could not upload"), "error");
+    } finally {
+      setBusy(false);
+      if (added > 0) onChanged();
+    }
   }
 
   return (
@@ -243,14 +245,24 @@ function Images({ product, onChanged }: { product: Product; onChanged: () => voi
           ))}
         </ul>
       )}
-      <form className="form add-form" onSubmit={add}>
-        <Field label="Photo link" hint="A public https:// link. The first photo becomes the main one.">
-          <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
-        </Field>
-        <button className="btn btn-secondary" disabled={busy || !url.trim()}>
-          + Add photo
-        </button>
-      </form>
+      <div className="form add-form">
+        <label className="btn btn-secondary" aria-disabled={busy}>
+          {busy ? "Uploading…" : "+ Add photos"}
+          <input
+            className="file-input"
+            type="file"
+            accept="image/*"
+            multiple
+            disabled={busy}
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])];
+              e.target.value = ""; // lets the same photo be picked again
+              void upload(files);
+            }}
+          />
+        </label>
+        <span className="field-hint">From your phone or computer. The first photo becomes the main one.</span>
+      </div>
     </section>
   );
 }

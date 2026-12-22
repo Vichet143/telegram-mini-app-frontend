@@ -202,6 +202,8 @@ svg { display: block; }
 .btn-sm { padding: 8px 16px; font-size: 12px; }
 .btn-secondary { background: var(--accent-soft); color: var(--accent); }
 .btn-danger { background: transparent; color: var(--danger); border: 1.5px solid var(--danger); }
+.btn[aria-disabled="true"] { opacity: 0.6; }
+.file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .icon-btn { align-self: flex-start; border: none; background: none; color: var(--hint); font-size: 16px; padding: 6px; }
 
 /* ---------- lists / cart / orders ---------- */
