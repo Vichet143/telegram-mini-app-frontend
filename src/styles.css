@@ -178,16 +178,26 @@ svg { display: block; }
   background: #fff; border-radius: 22px; box-shadow: var(--shadow);
 }
 .bottom-bar.column { flex-direction: column; align-items: stretch; gap: 10px; }
-.bar-price { flex: none; display: flex; flex-direction: column; }
+.bar-price { flex: none; display: flex; flex-direction: column; gap: 1px; padding-left: 4px; }
 .bar-price span { font-size: 12px; color: var(--hint); }
-.bar-price strong { font-size: 18px; }
+.bar-price strong { font-size: 17px; white-space: nowrap; }
+.bar-cart {
+  position: relative; flex: none; width: 48px; height: 48px; border-radius: 50%; border: none;
+  background: var(--accent-soft); color: var(--accent); display: grid; place-items: center;
+}
+.bar-cart svg { width: 22px; height: 22px; }
+.bar-cart-count {
+  position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; border: 2px solid #fff;
+}
+.add-btn { height: 48px; padding: 0 18px; white-space: nowrap; min-width: 0; }
 
 /* ---------- buttons ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   padding: 14px 22px; border: none; border-radius: 999px; font-weight: 600; text-align: center;
 }
-.btn svg { width: 18px; height: 18px; }
+.btn svg { width: 18px; height: 18px; flex: none; }
 .btn-primary { background: var(--accent); color: var(--accent-text); }
 .btn-sm { padding: 8px 16px; font-size: 12px; }
 .btn-secondary { background: var(--accent-soft); color: var(--accent); }

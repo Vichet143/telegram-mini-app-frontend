@@ -195,11 +195,21 @@ export function ProductPage() {
           <strong>{money(product.price)}</strong>
         </div>
         {inCart > 0 && (
-          <button className="btn btn-secondary" onClick={() => navigate("/cart")}>
-            View cart
+          <button className="bar-cart" onClick={() => navigate("/cart")} aria-label={`View cart (${inCart} of this item)`}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 8h14l-1 12H6L5 8Z" />
+              <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+            </svg>
+            <span className="bar-cart-count">{inCart}</span>
           </button>
         )}
-        <button className="btn btn-primary grow" disabled={!canAdd} onClick={addToCart}>
+        <button className="btn btn-primary grow add-btn" disabled={!canAdd} onClick={addToCart}>
+          {!soldOut && !adding && (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 8h14l-1 12H6L5 8Z" />
+              <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+            </svg>
+          )}
           {soldOut ? "Sold out" : adding ? "Adding…" : "Add to Cart"}
         </button>
       </div>
