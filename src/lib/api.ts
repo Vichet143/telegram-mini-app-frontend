@@ -227,6 +227,7 @@ export const adminApi = {
     return { items: r.data, total: r.pagination?.total ?? r.data.length };
   },
   order: async (id: string) => (await request<AdminOrder>(`/api/admin/orders/${encodeURIComponent(id)}`, { auth: true })).data,
+  acceptOrder: (id: number) => write<AdminOrder>(`/api/admin/orders/${id}/accept`, "POST"),
   setOrderStatus: (id: number, status: string) => write<AdminOrder>(`/api/admin/orders/${id}/status`, "PATCH", { status }),
   setPaymentStatus: (paymentId: number, status: string) => write<AdminOrder>(`/api/admin/payments/${paymentId}/status`, "PATCH", { status }),
 

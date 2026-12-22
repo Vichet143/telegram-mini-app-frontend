@@ -5,12 +5,10 @@ import { StatusBadge } from "../components/StatusBadge";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
 import { api, clearCache } from "../lib/api";
-import { PAYMENT_METHODS } from "../lib/config";
+import { methodLabel, PAYMENT_METHODS } from "../lib/config";
 import { formatDate, money, variantLabel } from "../lib/format";
 import { confirmAction } from "../lib/telegram";
 import { useAsync } from "../lib/useAsync";
-
-const methodLabel = (value: string) => PAYMENT_METHODS.find((m) => m.value === value)?.label ?? value;
 
 export function OrderDetailPage() {
   const { id = "" } = useParams();

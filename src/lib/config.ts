@@ -12,3 +12,7 @@ export const PAYMENT_METHODS = [
   { value: "bank_transfer", label: "Bank transfer", hint: "The shop will contact you with the account details" },
   { value: "khqr", label: "KHQR", hint: "The shop will send you a QR code to pay" },
 ] as const;
+
+/** Text for a stored payment_method, including orders the shop accepted without one. */
+export const methodLabel = (value: string) =>
+  value === "confirmed_by_shop" ? "Confirmed by shop" : (PAYMENT_METHODS.find((m) => m.value === value)?.label ?? value);

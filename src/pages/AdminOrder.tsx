@@ -5,7 +5,7 @@ import { ErrorBox, Loading } from "../components/Feedback";
 import { StatusBadge } from "../components/StatusBadge";
 import { useToast } from "../context/ToastContext";
 import { adminApi } from "../lib/api";
-import { PAYMENT_METHODS } from "../lib/config";
+import { methodLabel } from "../lib/config";
 import { formatDate, money, variantLabel } from "../lib/format";
 import { confirmAction, tg } from "../lib/telegram";
 import type { AdminOrder, OrderStatus } from "../lib/types";
@@ -17,8 +17,6 @@ const NEXT: Partial<Record<OrderStatus, { status: OrderStatus; label: string }>>
   processing: { status: "shipped", label: "Mark as shipped" },
   shipped: { status: "delivered", label: "Mark as delivered" },
 };
-
-const methodLabel = (value: string) => PAYMENT_METHODS.find((m) => m.value === value)?.label ?? value;
 
 type Act = (question: string, action: () => Promise<AdminOrder>, done: string) => void;
 
@@ -111,23 +109,29 @@ export function OrderView({ order, busy, act }: { order: AdminOrder; busy: boole
       </section>
 
       <div className="order-actions">
+        {order.status === "pending" && (
+          <button
+            className="btn btn-primary"
+            disabled={busy}
+            onClick={() =>
+              act(
+                `${waiting ? "" : "The customer has not chosen how to pay. "}Accept order #${order.id}? It will be marked as paid (${money(order.total_amount)}).`,
+                () => adminApi.acceptOrder(order.id),
+                "Order accepted",
+              )
+            }
+          >
+            Accept order
+          </button>
+        )}
         {order.status === "pending" && waiting && (
-          <>
-            <button
-              className="btn btn-primary"
-              disabled={busy}
-              onClick={() => act(`Confirm ${money(waiting.amount)} for order #${order.id}? It will be marked as paid.`, () => adminApi.setPaymentStatus(waiting.id, "completed"), "Payment confirmed")}
-            >
-              Confirm payment
-            </button>
-            <button
-              className="btn btn-secondary"
-              disabled={busy}
-              onClick={() => act("Reject this payment? The customer can choose how to pay again.", () => adminApi.setPaymentStatus(waiting.id, "failed"), "Payment rejected")}
-            >
-              Reject payment
-            </button>
-          </>
+          <button
+            className="btn btn-secondary"
+            disabled={busy}
+            onClick={() => act("Reject this payment? The customer can choose how to pay again.", () => adminApi.setPaymentStatus(waiting.id, "failed"), "Payment rejected")}
+          >
+            Reject payment
+          </button>
         )}
         {next && (
           <button
