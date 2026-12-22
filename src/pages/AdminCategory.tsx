@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AdminHeader, AdminOnly, DeleteButton, Field } from "../components/AdminBits";
+import { CategoryIcon } from "../components/CategoryImage";
 import { ErrorBox, Loading } from "../components/Feedback";
 import { useToast } from "../context/ToastContext";
 import { adminApi, api } from "../lib/api";
@@ -102,15 +103,16 @@ function CategoryForm() {
             <div key={group.title}>
               <div className="field-hint">{group.title}</div>
               <div className="icon-grid">
-                {group.icons.map((icon) => (
+                {Object.entries(group.icons).map(([key, path]) => (
                   <button
-                    key={icon}
+                    key={key}
                     type="button"
-                    className={`icon-opt ${iconFrom(imageUrl) === icon ? "active" : ""}`}
-                    aria-pressed={iconFrom(imageUrl) === icon}
-                    onClick={() => setImageUrl(iconUrl(icon))}
+                    className={`icon-opt ${iconFrom(imageUrl) === key ? "active" : ""}`}
+                    aria-label={key}
+                    aria-pressed={iconFrom(imageUrl) === key}
+                    onClick={() => setImageUrl(iconUrl(key))}
                   >
-                    {icon}
+                    <CategoryIcon path={path} />
                   </button>
                 ))}
               </div>
