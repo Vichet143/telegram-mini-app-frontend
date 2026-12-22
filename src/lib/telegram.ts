@@ -8,6 +8,8 @@ interface TelegramWebApp {
   setBackgroundColor?(color: string): void;
   openTelegramLink?(url: string): void;
   openLink?(url: string): void;
+  disableVerticalSwipes?(): void;
+  enableVerticalSwipes?(): void;
   showConfirm?(message: string, cb: (ok: boolean) => void): void;
   BackButton: {
     show(): void;

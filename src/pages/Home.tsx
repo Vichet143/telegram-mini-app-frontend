@@ -22,6 +22,7 @@ export function Home() {
   const categories = useAsync<Category[]>(() => api.categories(), []);
   // The banner keeps showing the newest products whatever category is picked. (Cached, so no extra request.)
   const newest = useAsync(() => api.products(0), []);
+  const banners = useAsync(() => api.banners().catch(() => []), []);
 
   const first = useAsync(
     async () => {
@@ -89,7 +90,11 @@ export function Home() {
         />
       </div>
 
-      {newest.loading ? <div className="slider slide-loading" /> : <BannerSlider products={newest.data?.items ?? []} />}
+      {newest.loading || banners.loading ? (
+        <div className="slider" />
+      ) : (
+        <BannerSlider banners={banners.data ?? []} products={newest.data?.items ?? []} />
+      )}
 
       {categories.data && categories.data.length > 0 && (
         <>

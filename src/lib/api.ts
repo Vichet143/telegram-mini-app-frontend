@@ -1,6 +1,6 @@
 import { API_URL } from "./config";
 import { getInitData } from "./telegram";
-import type { AdminOrder, AdminOrderSummary, Cart, Category, Dashboard, Image, Me, Order, Paginated, Payment, Product, Variant } from "./types";
+import type { AdminOrder, AdminOrderSummary, Banner, Cart, Category, Dashboard, Image, Me, Order, Paginated, Payment, Product, Variant } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -128,6 +128,8 @@ async function request<T>(path: string, opts: Options = {}): Promise<Envelope<T>
 const PAGE_SIZE = 20;
 
 export const api = {
+  banners: async () => (await request<Banner[]>("/api/banners", { cacheMs: 60_000 })).data,
+
   categories: async () =>
     (await request<Category[]>("/api/categories", { cacheMs: 60_000 })).data,
 
@@ -223,6 +225,9 @@ export interface VariantInput {
 }
 
 export const adminApi = {
+  createBanner: (b: Omit<Banner, "id">) => write<Banner>("/api/banners", "POST", b),
+  updateBanner: (id: number, b: Partial<Omit<Banner, "id">>) => write<Banner>(`/api/banners/${id}`, "PATCH", b),
+  deleteBanner: (id: number) => write<void>(`/api/banners/${id}`, "DELETE"),
   orders: async (offset = 0, status = ""): Promise<Paginated<AdminOrderSummary>> => {
     const q = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
     if (status) q.set("status", status);

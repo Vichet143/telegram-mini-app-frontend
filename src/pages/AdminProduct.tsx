@@ -1,11 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AdminHeader, AdminOnly, DeleteButton, Field } from "../components/AdminBits";
 import { Variants } from "../components/AdminVariants";
 import { ErrorBox, Loading } from "../components/Feedback";
+import { ImageCropper } from "../components/ImageCropper";
 import { useToast } from "../context/ToastContext";
 import { adminApi, api } from "../lib/api";
-import { prepareImage } from "../lib/image";
 import { confirmAction } from "../lib/telegram";
 import type { Category, Product } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
@@ -98,22 +98,23 @@ function Images({ product, onChanged }: { product: Product; onChanged: () => voi
     }
   }
 
-  async function upload(files: File[]) {
-    if (files.length === 0) return;
+  // Picked photos are cropped one at a time.
+  const [queue, setQueue] = useState<File[]>([]);
+  const hasMain = useRef(false);
+
+  async function upload(photo: Blob) {
+    setQueue((q) => q.slice(1));
     setBusy(true);
-    let added = 0;
     try {
-      for (const file of files) {
-        const url = await adminApi.uploadImage(await prepareImage(file));
-        await adminApi.addImage(product.id, url, images.length === 0 && added === 0);
-        added++;
-      }
-      toast(added === 1 ? "Photo added" : `${added} photos added`, "success");
+      const url = await adminApi.uploadImage(photo);
+      await adminApi.addImage(product.id, url, !hasMain.current);
+      hasMain.current = true;
+      toast("Photo added", "success");
+      onChanged();
     } catch (e) {
       toast(errorText(e, "Could not upload"), "error");
     } finally {
       setBusy(false);
-      if (added > 0) onChanged();
     }
   }
 
@@ -157,14 +158,24 @@ function Images({ product, onChanged }: { product: Product; onChanged: () => voi
             multiple
             disabled={busy}
             onChange={(e) => {
-              const files = [...(e.target.files ?? [])];
+              hasMain.current = images.length > 0;
+              setQueue([...(e.target.files ?? [])]);
               e.target.value = ""; // lets the same photo be picked again
-              void upload(files);
             }}
           />
         </label>
         <span className="field-hint">From your phone or computer. The first photo becomes the main one.</span>
       </div>
+      {queue[0] && !busy && (
+        <ImageCropper
+          key={`${queue.length}:${queue[0].name}`}
+          file={queue[0]}
+          shape="product"
+          title={queue.length > 1 ? `Adjust photo (${queue.length} left)` : "Adjust photo"}
+          onDone={upload}
+          onCancel={() => setQueue((q) => q.slice(1))}
+        />
+      )}
     </section>
   );
 }

@@ -1,14 +1,46 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { money, primaryImage } from "../lib/format";
-import type { Product } from "../lib/types";
+import type { Banner, Product } from "../lib/types";
 
 const SLIDE_MS = 4500;
 const MAX_SLIDES = 5;
 
-/** Swipeable banner of the newest products that have a photo. */
-export function BannerSlider({ products }: { products: Product[] }) {
-  const slides = products.filter((p) => primaryImage(p.product_images)).slice(0, MAX_SLIDES);
+interface Slide {
+  key: number;
+  image: string;
+  tag?: string;
+  title: string;
+  text: string;
+  to?: string; // where tapping goes; without it, down to the product list
+}
+
+const SlideBody = ({ slide }: { slide: Slide }) => (
+  <>
+    <img src={slide.image} alt="" referrerPolicy="no-referrer" draggable={false} />
+    {/* A banner with no words is shown as the picture alone. */}
+    {(slide.title || slide.text) && (
+      <div className="slide-text">
+        {slide.tag && <span className="slide-tag">{slide.tag}</span>}
+        {slide.title && <h2>{slide.title}</h2>}
+        <div className="slide-foot">
+          <span>{slide.text}</span>
+          <span className="slide-cta">Shop now →</span>
+        </div>
+      </div>
+    )}
+  </>
+);
+
+/** Swipeable home banner: the admin's banners, or else the newest products with a photo. */
+export function BannerSlider({ banners, products }: { banners: Banner[]; products: Product[] }) {
+  const slides: Slide[] =
+    banners.length > 0
+      ? banners.map((b) => ({ key: b.id, image: b.image_url, title: b.title, text: b.subtitle }))
+      : products
+          .filter((p) => primaryImage(p.product_images))
+          .slice(0, MAX_SLIDES)
+          .map((p) => ({ key: p.id, image: primaryImage(p.product_images)!, tag: "New arrival", title: p.name, text: money(p.price), to: `/product/${p.id}` }));
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [held, setHeld] = useState(false);
@@ -39,7 +71,7 @@ export function BannerSlider({ products }: { products: Product[] }) {
   }
 
   return (
-    <section className="slider" aria-roledescription="carousel" aria-label="New arrivals">
+    <section className="slider" aria-roledescription="carousel" aria-label="Highlights">
       <div
         className="slider-track"
         ref={track}
@@ -53,24 +85,22 @@ export function BannerSlider({ products }: { products: Product[] }) {
         onTouchEnd={() => setHeld(false)}
         onPointerLeave={() => setHeld(false)}
       >
-        {slides.map((p) => (
-          <Link key={p.id} to={`/product/${p.id}`} className="slide">
-            <img src={primaryImage(p.product_images)} alt="" referrerPolicy="no-referrer" draggable={false} />
-            <div className="slide-text">
-              <span className="slide-tag">New arrival</span>
-              <h2>{p.name}</h2>
-              <div className="slide-foot">
-                <strong>{money(p.price)}</strong>
-                <span className="slide-cta">Shop now →</span>
-              </div>
-            </div>
-          </Link>
-        ))}
+        {slides.map((s) =>
+          s.to ? (
+            <Link key={s.key} to={s.to} className="slide">
+              <SlideBody slide={s} />
+            </Link>
+          ) : (
+            <button key={s.key} type="button" className="slide" onClick={() => document.getElementById("products")?.scrollIntoView({ behavior: "smooth" })}>
+              <SlideBody slide={s} />
+            </button>
+          ),
+        )}
       </div>
       {slides.length > 1 && (
         <div className="slider-dots">
-          {slides.map((p, i) => (
-            <button key={p.id} type="button" className={i === index ? "active" : ""} aria-label={`Show ${p.name}`} aria-current={i === index} onClick={() => show(i)} />
+          {slides.map((s, i) => (
+            <button key={s.key} type="button" className={i === index ? "active" : ""} aria-label={`Show slide ${i + 1}`} aria-current={i === index} onClick={() => show(i)} />
           ))}
         </div>
       )}

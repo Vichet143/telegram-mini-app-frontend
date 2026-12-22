@@ -40,7 +40,7 @@ export function AdminOnly({ children }: { children: ReactNode }) {
 }
 
 /** Red button that asks "are you sure?" before deleting, then goes back to the admin list. */
-export function DeleteButton({ kind, name, onDelete }: { kind: "product" | "category"; name: string; onDelete: () => Promise<unknown> }) {
+export function DeleteButton({ kind, name, onDelete }: { kind: "product" | "category" | "banner"; name: string; onDelete: () => Promise<unknown> }) {
   const toast = useToast();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -52,7 +52,7 @@ export function DeleteButton({ kind, name, onDelete }: { kind: "product" | "cate
     setBusy(true);
     try {
       await onDelete();
-      toast(kind === "product" ? "Product deleted" : "Category deleted", "success");
+      toast(`${kind.charAt(0).toUpperCase()}${kind.slice(1)} deleted`, "success");
       navigate("/admin", { replace: true });
     } catch (e) {
       toast(e instanceof Error ? e.message : "Could not delete", "error");

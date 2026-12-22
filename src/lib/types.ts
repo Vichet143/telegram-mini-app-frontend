@@ -5,6 +5,13 @@ export interface Category {
   image_url: string;
 }
 
+export interface Banner {
+  id: number;
+  image_url: string;
+  title: string;
+  subtitle: string;
+}
+
 export interface ProductImage {
   id: number;
   image_url: string;

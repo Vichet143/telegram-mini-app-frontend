@@ -3,10 +3,10 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AdminHeader, AdminOnly, DeleteButton, Field } from "../components/AdminBits";
 import { CategoryIcon } from "../components/CategoryImage";
 import { ErrorBox, Loading } from "../components/Feedback";
+import { ImageCropper } from "../components/ImageCropper";
 import { useToast } from "../context/ToastContext";
 import { adminApi, api } from "../lib/api";
 import { ICON_GROUPS, iconFrom, iconUrl } from "../lib/icons";
-import { prepareImage } from "../lib/image";
 import { useAsync } from "../lib/useAsync";
 
 function CategoryForm() {
@@ -22,7 +22,8 @@ function CategoryForm() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
-  const [photo, setPhoto] = useState<File | null>(null);
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [picked, setPicked] = useState<File | null>(null); // waiting to be cropped
   const [preview, setPreview] = useState("");
   const [mode, setMode] = useState<"icon" | "photo">("icon");
   const [saving, setSaving] = useState(false);
@@ -56,7 +57,7 @@ function CategoryForm() {
     setSaving(true);
     try {
       if (photo) {
-        body.image_url = await adminApi.uploadImage(await prepareImage(photo));
+        body.image_url = await adminApi.uploadImage(photo);
         setImageUrl(body.image_url); // a retry after a failed save won't upload twice
         setPhoto(null);
       }
@@ -128,7 +129,7 @@ function CategoryForm() {
                 accept="image/*"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) setPhoto(file);
+                  if (file) setPicked(file);
                   e.target.value = "";
                 }}
               />
@@ -144,6 +145,18 @@ function CategoryForm() {
           {saving ? "Saving…" : isNew ? "Add category" : "Save changes"}
         </button>
       </form>
+      {picked && (
+        <ImageCropper
+          file={picked}
+          shape="category"
+          title="Adjust photo"
+          onCancel={() => setPicked(null)}
+          onDone={(blob) => {
+            setPhoto(blob);
+            setPicked(null);
+          }}
+        />
+      )}
       {existing && <DeleteButton kind="category" name={existing.name} onDelete={() => adminApi.deleteCategory(existing.id)} />}
     </>
   );
