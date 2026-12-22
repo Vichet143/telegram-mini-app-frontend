@@ -172,7 +172,11 @@ svg { display: block; }
   justify-content: center; border-radius: 12px; border: 1.5px solid #e6dcd3; background: #fff;
   font-size: 14px; color: var(--text); transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-.opt.oos { color: var(--hint); text-decoration: line-through; background: var(--bg2); }
+.opt.oos { color: var(--hint); background: var(--bg2); border-style: dashed; }
+.opt.oos .opt-name { text-decoration: line-through; }
+.opt.oos .swatch { opacity: 0.4; }
+.opt small { margin-left: 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--danger); }
+.opt.active small { color: #fff; }
 .opt.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
 .swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.2); flex: none; }
 
@@ -290,10 +294,10 @@ a.row { color: inherit; }
 .add-form { margin-top: 14px; padding: 14px; background: var(--bg2); border-radius: 16px; }
 .add-form .field input { background: #fff; }
 .variants { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.variant { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #f0e8e1; border-radius: 14px; }
-.variant-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.variant-main .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stock-edit { display: flex; flex-direction: column; gap: 2px; width: 64px; }
+.variant { display: grid; grid-template-columns: 1fr 1fr 72px; gap: 8px; padding: 10px 12px; border: 1px solid #f0e8e1; border-radius: 14px; }
+.stock-edit { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stock-edit input { width: 100%; min-width: 0; }
+.variant-save { grid-column: 1 / -1; }
 .stock-edit input { padding: 7px 8px; text-align: center; border-radius: 10px; }
 .photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .photo { position: relative; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: var(--bg3); }

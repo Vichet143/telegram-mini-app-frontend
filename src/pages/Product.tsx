@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ErrorBox, Loading } from "../components/Feedback";
 import { useCart } from "../context/CartContext";
@@ -10,7 +10,6 @@ import type { Variant } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
 
 const isCssColor = (c: string) => typeof CSS !== "undefined" && CSS.supports("color", c.toLowerCase());
-const unique = (values: (string | null)[]) => [...new Set(values.filter((v): v is string => !!v))];
 
 export function ProductPage() {
   const { id = "" } = useParams();
@@ -20,48 +19,28 @@ export function ProductPage() {
   const { data: product, loading, error, reload } = useAsync(() => api.product(id), [id]);
 
   const variants: Variant[] = useMemo(() => product?.product_variants ?? [], [product]);
-  const sizes = useMemo(() => unique(variants.map((v) => v.size)), [variants]);
-  const colors = useMemo(() => unique(variants.map((v) => v.color)), [variants]);
+  // Size is chosen first; the colors shown are only the ones that size comes in.
+  const sizes = useMemo(() => [...new Set(variants.map((v) => v.size))], [variants]);
 
-  const [size, setSize] = useState<string | null>(null);
-  const [color, setColor] = useState<string | null>(null);
+  // `undefined` = the customer has not tapped one yet.
+  const [pickedSize, setSize] = useState<string | null | undefined>(undefined);
+  const [pickedColor, setColor] = useState<string | null | undefined>(undefined);
   const [imageIndex, setImageIndex] = useState(0);
   const [adding, setAdding] = useState(false);
 
-  // Pre-select the first option of each kind (first size, first color), whether or not it is in stock.
-  useEffect(() => {
-    const first = variants[0];
-    setSize(first?.size ?? null);
-    setColor(first?.color ?? null);
-    setImageIndex(0);
-  }, [variants]);
+  const size =
+    pickedSize !== undefined && sizes.includes(pickedSize)
+      ? pickedSize
+      : (variants.find((v) => v.stock_quantity > 0) ?? variants[0])?.size ?? null;
+  const forSize = variants.filter((v) => v.size === size);
+  const inStock = forSize.filter((v) => v.stock_quantity > 0);
+  // A color is only filled in for the customer when there is nothing else to choose.
+  const variant =
+    forSize.find((v) => v.color === pickedColor && v.stock_quantity > 0) ??
+    (inStock.length === 1 ? inStock[0] : forSize.length === 1 ? forSize[0] : undefined);
+  const sizeSoldOut = forSize.length > 0 && inStock.length === 0;
 
-  const variant = variants.find((v) => (v.size ?? null) === size && (v.color ?? null) === color);
   const inCart = variant ? (cart.items.find((i) => i.variant_id === variant.id)?.quantity ?? 0) : 0;
-
-  // An option is selectable if some in-stock variant has it together with the other chosen option.
-  const available = (kind: "size" | "color", value: string) =>
-    variants.some(
-      (v) =>
-        v[kind] === value &&
-        v.stock_quantity > 0 &&
-        (kind === "size" ? !color || v.color === color : !size || v.size === size),
-    );
-
-  // When the other option changes, move to a combination that exists.
-  function pick(kind: "size" | "color", value: string) {
-    const nextSize = kind === "size" ? value : size;
-    const nextColor = kind === "color" ? value : color;
-    const exact = variants.find((v) => v.size === nextSize && v.color === nextColor);
-    if (exact) {
-      setSize(nextSize);
-      setColor(nextColor);
-      return;
-    }
-    const fallback = variants.find((v) => v[kind] === value && v.stock_quantity > 0) ?? variants.find((v) => v[kind] === value);
-    setSize(fallback?.size ?? null);
-    setColor(fallback?.color ?? null);
-  }
 
   async function addToCart() {
     if (!variant) return;
@@ -148,41 +127,50 @@ export function ProductPage() {
           </>
         )}
 
-        {sizes.length > 0 && (
+        {sizes.some(Boolean) && (
           <div className="option">
             <div className="option-label">Select Size</div>
             <div className="options">
-              {sizes.map((s) => (
-                <button
-                  key={s}
-                  className={`opt ${s === size ? "active" : ""} ${available("size", s) ? "" : "oos"}`}
-                  aria-pressed={s === size}
-                  onClick={() => pick("size", s)}
-                >
-                  {s}
-                </button>
-              ))}
+              {sizes.map((s) => {
+                const out = variants.every((v) => v.size !== s || v.stock_quantity === 0);
+                return (
+                  <button
+                    key={s ?? ""}
+                    className={`opt ${s === size ? "active" : ""} ${out ? "oos" : ""}`}
+                    aria-pressed={s === size}
+                    onClick={() => setSize(s)}
+                  >
+                    <span className="opt-name">{s ?? "One size"}</span>
+                    {out && <small>Sold out</small>}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
 
-        {colors.length > 0 && (
+        {forSize.some((v) => v.color) && (
           <div className="option">
             <div className="option-label">
-              Select Color{color && <b>: {color}</b>}
+              Select Color{variant?.color && <b>: {variant.color}</b>}
             </div>
             <div className="options">
-              {colors.map((c) => (
-                <button
-                  key={c}
-                  className={`opt ${c === color ? "active" : ""} ${available("color", c) ? "" : "oos"}`}
-                  aria-pressed={c === color}
-                  onClick={() => pick("color", c)}
-                >
-                  {isCssColor(c) && <i className="swatch" style={{ background: c }} />}
-                  {c}
-                </button>
-              ))}
+              {forSize.map((v) => {
+                const out = v.stock_quantity === 0;
+                return (
+                  <button
+                    key={v.id}
+                    className={`opt ${v.id === variant?.id ? "active" : ""} ${out ? "oos" : ""}`}
+                    aria-pressed={v.id === variant?.id}
+                    disabled={out}
+                    onClick={() => setColor(v.color)}
+                  >
+                    {v.color && isCssColor(v.color) && <i className="swatch" style={{ background: v.color }} />}
+                    <span className="opt-name">{v.color ?? "Default"}</span>
+                    {out && <small>Sold out</small>}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -204,13 +192,13 @@ export function ProductPage() {
           </button>
         )}
         <button className="btn btn-primary grow add-btn" disabled={!canAdd} onClick={addToCart}>
-          {!soldOut && !adding && (
+          {variant && !sizeSoldOut && !adding && (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 8h14l-1 12H6L5 8Z" />
               <path d="M9 8V6a3 3 0 0 1 6 0v2" />
             </svg>
           )}
-          {soldOut ? "Sold out" : adding ? "Adding…" : "Add to Cart"}
+          {soldOut || sizeSoldOut ? "Sold out" : adding ? "Adding…" : variant ? "Add to Cart" : "Select a color"}
         </button>
       </div>
     </>

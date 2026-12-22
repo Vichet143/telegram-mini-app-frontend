@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AdminHeader, AdminOnly, DeleteButton, Field } from "../components/AdminBits";
 import { ErrorBox, Loading } from "../components/Feedback";
 import { useToast } from "../context/ToastContext";
-import { adminApi, api } from "../lib/api";
+import { adminApi, api, ApiError } from "../lib/api";
 import { prepareImage } from "../lib/image";
 import { confirmAction } from "../lib/telegram";
 import type { Category, Product, Variant } from "../lib/types";
@@ -81,37 +81,51 @@ function DetailsForm({ product, categories, onSaved }: { product?: Product; cate
 
 function VariantRow({ variant, onChanged }: { variant: Variant; onChanged: () => void }) {
   const toast = useToast();
+  const [size, setSize] = useState(variant.size ?? "");
+  const [color, setColor] = useState(variant.color ?? "");
   const [stock, setStock] = useState(String(variant.stock_quantity));
   const [busy, setBusy] = useState(false);
-  const dirty = stock !== String(variant.stock_quantity);
+  const dirty =
+    size.trim() !== (variant.size ?? "") || color.trim() !== (variant.color ?? "") || stock !== String(variant.stock_quantity);
 
-  async function save() {
+  async function save(e: FormEvent) {
+    e.preventDefault();
     const n = Number(stock);
-    if (!Number.isInteger(n) || n < 0) return toast("Stock must be a whole number, 0 or more.", "error");
+    if (!stock || !Number.isInteger(n) || n < 0) return toast("Stock must be a whole number, 0 or more.", "error");
     setBusy(true);
     try {
-      await adminApi.updateVariant(variant.id, { stock_quantity: n });
-      toast("Stock updated", "success");
+      await adminApi.updateVariant(variant.id, { size: size.trim() || null, color: color.trim() || null, stock_quantity: n });
+      toast("Saved", "success");
       onChanged();
-    } catch (e) {
-      toast(errorText(e), "error");
+    } catch (err) {
+      const taken = err instanceof ApiError && err.status === 409;
+      toast(taken ? "This size and color is already in the list." : errorText(err), "error");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <li className="variant">
-      <div className="variant-main">
-        <b>{[variant.size, variant.color].filter(Boolean).join(" · ") || "Default"}</b>
-      </div>
-      <label className="stock-edit">
-        <span className="muted small">Stock</span>
-        <input inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, ""))} />
-      </label>
-      <button className="btn btn-secondary btn-sm" disabled={!dirty || busy} onClick={save}>
-        Save
-      </button>
+    <li>
+      <form className="variant" onSubmit={save}>
+        <label className="stock-edit">
+          <span className="muted small">Size</span>
+          <input value={size} maxLength={50} placeholder="—" onChange={(e) => setSize(e.target.value)} />
+        </label>
+        <label className="stock-edit">
+          <span className="muted small">Color</span>
+          <input value={color} maxLength={50} placeholder="—" onChange={(e) => setColor(e.target.value)} />
+        </label>
+        <label className="stock-edit">
+          <span className="muted small">Stock</span>
+          <input inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, ""))} />
+        </label>
+        {dirty && (
+          <button className="btn btn-primary btn-sm variant-save" disabled={busy}>
+            {busy ? "Saving…" : "Save changes"}
+          </button>
+        )}
+      </form>
     </li>
   );
 }
@@ -154,7 +168,7 @@ function Variants({ product, onChanged }: { product: Product; onChanged: () => v
       ) : (
         <ul className="variants">
           {variants.map((v) => (
-            <VariantRow key={`${v.id}:${v.stock_quantity}`} variant={v} onChanged={onChanged} />
+            <VariantRow key={`${v.id}:${v.size}:${v.color}:${v.stock_quantity}`} variant={v} onChanged={onChanged} />
           ))}
         </ul>
       )}
