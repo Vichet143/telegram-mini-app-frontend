@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
+import { BannerSlider } from "../components/BannerSlider";
 import { CategoryImage } from "../components/CategoryImage";
 import { Empty, ErrorBox, Loading, LoginNotice } from "../components/Feedback";
 import { ProductCard } from "../components/ProductCard";
 import { useCart } from "../context/CartContext";
 import { api } from "../lib/api";
 import { STORE_NAME } from "../lib/config";
-import { primaryImage } from "../lib/format";
 import { tg } from "../lib/telegram";
 import type { Category, Product } from "../lib/types";
 import { useAsync } from "../lib/useAsync";
@@ -20,6 +20,8 @@ export function Home() {
   const [moreError, setMoreError] = useState<string | null>(null);
 
   const categories = useAsync<Category[]>(() => api.categories(), []);
+  // The banner keeps showing the newest products whatever category is picked. (Cached, so no extra request.)
+  const newest = useAsync(() => api.products(0), []);
 
   const first = useAsync(
     async () => {
@@ -57,7 +59,6 @@ export function Home() {
   }, [items, search]);
 
   const firstName = tg()?.initDataUnsafe?.user?.first_name;
-  const bannerImage = primaryImage(items[0]?.product_images);
 
   return (
     <>
@@ -88,25 +89,7 @@ export function Home() {
         />
       </div>
 
-      <section className="banner">
-        <div className="banner-text">
-          <h2>New Collection</h2>
-          <p>Second-hand finds, one of a kind.</p>
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={() => document.getElementById("products")?.scrollIntoView({ behavior: "smooth" })}
-          >
-            Shop Now
-          </button>
-        </div>
-        <div className="banner-art">
-          {bannerImage ? (
-            <img src={bannerImage} alt="" referrerPolicy="no-referrer" />
-          ) : (
-            <div className="art-emoji">👗</div>
-          )}
-        </div>
-      </section>
+      {newest.loading ? <div className="slider slide-loading" /> : <BannerSlider products={newest.data?.items ?? []} />}
 
       {categories.data && categories.data.length > 0 && (
         <>
