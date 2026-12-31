@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BannerSlider } from "../components/BannerSlider";
 import { CategoryImage } from "../components/CategoryImage";
+import { CategoryRow } from "../components/CategoryRow";
 import { Empty, ErrorBox, Loading, LoginNotice } from "../components/Feedback";
 import { ProductCard } from "../components/ProductCard";
 import { useCart } from "../context/CartContext";
@@ -91,11 +92,7 @@ export function Home() {
       {banners.loading ? <div className="slider" /> : <BannerSlider banners={banners.data ?? []} />}
 
       {categories.data && categories.data.length > 0 && (
-        <>
-          <div className="section-head">
-            <h3>Category</h3>
-          </div>
-          <div className="cats" role="tablist" aria-label="Categories">
+        <CategoryRow>
             <button className={`cat ${!categoryId ? "active" : ""}`} onClick={() => setCategoryId(undefined)}>
               <span className="cat-circle">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
@@ -119,8 +116,7 @@ export function Home() {
                 <span>{c.name}</span>
               </button>
             ))}
-          </div>
-        </>
+        </CategoryRow>
       )}
 
       <div className="section-head" id="products">
