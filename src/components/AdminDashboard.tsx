@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { useToast } from "../context/ToastContext";
 import { adminApi } from "../lib/api";
 import { money, variantLabel } from "../lib/format";
 import type { Dashboard } from "../lib/types";
@@ -32,6 +33,94 @@ const Card = ({ title, count, children }: { title: string; count?: number; child
     {children}
   </section>
 );
+
+const PER_PAGE = 5;
+
+/** Previous / next arrows under a list. Hidden when everything fits on one page. */
+function Pager({ page, total, busy, onPage }: { page: number; total: number; busy?: boolean; onPage: (page: number) => void }) {
+  const pages = Math.ceil(total / PER_PAGE);
+  if (pages < 2) return null;
+  return (
+    <nav className="pager" aria-label="Pages">
+      <button type="button" disabled={busy || page === 0} onClick={() => onPage(page - 1)} aria-label="Previous page">
+        <Glyph>
+          <path d="m15 6-6 6 6 6" />
+        </Glyph>
+      </button>
+      <span>
+        Page {page + 1} of {pages}
+      </span>
+      <button type="button" disabled={busy || page >= pages - 1} onClick={() => onPage(page + 1)} aria-label="Next page">
+        <Glyph>
+          <path d="m9 6 6 6-6 6" />
+        </Glyph>
+      </button>
+    </nav>
+  );
+}
+
+function LowStock({ items, count }: { items: Dashboard["low_stock"]; count: number }) {
+  const [page, setPage] = useState(0);
+
+  if (items.length === 0) return <p className="dash-empty">Everything is well stocked.</p>;
+  return (
+    <>
+      <ul>
+        {items.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map((v) => (
+          <li key={v.id}>
+            <Link to={`/admin/product/${v.products.id}`} className="dash-row">
+              <div className="dash-main">
+                <b>{v.products.name}</b>
+                <span>{variantLabel(v) || "Default"}</span>
+              </div>
+              <span className={`status ${v.stock_quantity === 0 ? "status-failed" : "status-pending"}`}>
+                {v.stock_quantity === 0 ? "Sold out" : `${v.stock_quantity} left`}
+              </span>
+              <span className="chev" aria-hidden="true">›</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Pager page={page} total={items.length} onPage={setPage} />
+      {/* The server only sends the lowest few. */}
+      {count > items.length && <p className="muted small">Showing the {items.length} lowest of {count}.</p>}
+    </>
+  );
+}
+
+/** The first page comes with the dashboard; older ones are fetched when asked for. */
+function RecentOrders({ first, total }: { first: Dashboard["recent_orders"]; total: number }) {
+  const toast = useToast();
+  const [page, setPage] = useState(0);
+  const [orders, setOrders] = useState(first);
+  const [busy, setBusy] = useState(false);
+
+  async function go(next: number) {
+    setBusy(true);
+    try {
+      setOrders(next === 0 ? first : (await adminApi.orders(next * PER_PAGE, "", PER_PAGE)).items);
+      setPage(next);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not load orders", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (first.length === 0) return <p className="dash-empty">No orders yet.</p>;
+  return (
+    <>
+      <ul>
+        {orders.map((o) => (
+          <li key={o.id}>
+            <OrderLink order={o} />
+          </li>
+        ))}
+      </ul>
+      <Pager page={page} total={total} busy={busy} onPage={go} />
+    </>
+  );
+}
 
 export function DashboardView({ data }: { data: Dashboard }) {
   return (
@@ -66,40 +155,11 @@ export function DashboardView({ data }: { data: Dashboard }) {
       </div>
 
       <Card title="Running out" count={data.low_stock_count}>
-        {data.low_stock.length === 0 ? (
-          <p className="dash-empty">Everything is well stocked.</p>
-        ) : (
-          <ul>
-            {data.low_stock.map((v) => (
-              <li key={v.id}>
-                <Link to={`/admin/product/${v.products.id}`} className="dash-row">
-                  <div className="dash-main">
-                    <b>{v.products.name}</b>
-                    <span>{variantLabel(v) || "Default"}</span>
-                  </div>
-                  <span className={`status ${v.stock_quantity === 0 ? "status-failed" : "status-pending"}`}>
-                    {v.stock_quantity === 0 ? "Sold out" : `${v.stock_quantity} left`}
-                  </span>
-                  <span className="chev" aria-hidden="true">›</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+        <LowStock items={data.low_stock} count={data.low_stock_count} />
       </Card>
 
       <Card title="Recent orders">
-        {data.recent_orders.length === 0 ? (
-          <p className="dash-empty">No orders yet.</p>
-        ) : (
-          <ul>
-            {data.recent_orders.map((o) => (
-              <li key={o.id}>
-                <OrderLink order={o} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <RecentOrders first={data.recent_orders} total={data.orders} />
       </Card>
     </div>
   );
