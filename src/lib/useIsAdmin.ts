@@ -5,9 +5,13 @@ import { isTelegram } from "./telegram";
 // Asked once per app session. The backend decides (ADMIN_TELEGRAM_IDS); this only hides/shows the UI.
 let asked: Promise<boolean> | null = null;
 
-/** `null` while checking, then true/false. Always false outside Telegram (no login to check). */
+// Design preview: VITE_ADMIN_PREVIEW=true shows the admin screens in a normal browser under `npm run dev`.
+// It gives no backend access. The DEV check keeps it out of production builds.
+const preview = import.meta.env.DEV && import.meta.env.VITE_ADMIN_PREVIEW === "true";
+
+/** `null` while checking, then true/false. Outside Telegram (no login to check) it is false unless previewing. */
 export function useIsAdmin(): boolean | null {
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(isTelegram() ? null : false);
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(isTelegram() ? null : preview);
 
   useEffect(() => {
     if (!isTelegram()) return;

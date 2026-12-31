@@ -34,7 +34,7 @@ function DetailsForm({ product, categories, onSaved }: { product?: Product; cate
     setSaving(true);
     try {
       const saved = product ? await adminApi.updateProduct(product.id, body) : await adminApi.createProduct(body);
-      toast(product ? "Saved" : "Product created. Now add sizes and photos.", "success");
+      toast(product ? "Saved" : "Product created. Now add stock and photos.", "success");
       onSaved(saved);
     } catch (err) {
       toast(errorText(err, "Could not save"), "error");
