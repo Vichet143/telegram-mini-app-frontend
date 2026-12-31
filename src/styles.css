@@ -92,12 +92,13 @@ svg { display: block; }
 .slider-track::-webkit-scrollbar { display: none; }
 .slide { position: relative; flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; color: #fff; padding: 0; border: none; background: none; text-align: left; }
 .slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.slide-text { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 6px; padding: 18px 18px 30px; background: linear-gradient(180deg, rgba(30, 18, 10, 0) 25%, rgba(30, 18, 10, 0.82)); }
+.slide-text { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 4px; padding: 18px 18px 26px; background: linear-gradient(180deg, rgba(30, 18, 10, 0) 35%, rgba(30, 18, 10, 0.55) 65%, rgba(30, 18, 10, 0.9)); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); }
 .slide-tag { padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); color: var(--accent); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
-.slide h2 { max-width: 100%; font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slide-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
-.slide-foot > span:first-child { min-width: 0; font-size: 14px; line-height: 1.35; }
-.slide-cta { flex: none; margin-left: auto; padding: 7px 14px; border-radius: 999px; background: #fff; color: var(--accent); font-size: 12px; font-weight: 700; }
+.slide h2 { max-width: 100%; font-size: 22px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slide-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; }
+/* At most two lines, and a long word with no spaces breaks instead of running under the button. */
+.slide-foot > span:first-child { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, 0.88); }
+.slide-cta { flex: none; margin-left: auto; padding: 8px 16px; border-radius: 999px; background: #fff; color: var(--accent); font-size: 12px; font-weight: 700; text-shadow: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); }
 .slide-empty { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; padding: 22px; background: linear-gradient(135deg, #8d5d43, #5f3b29); }
 .slide-empty h2 { white-space: normal; }
 .slider-dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
@@ -110,6 +111,17 @@ svg { display: block; }
 
 .cats { display: flex; gap: 16px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; margin: 0 -18px; padding-inline: 18px; }
 .cats::-webkit-scrollbar { display: none; }
+/* A soft fade and the arrows by the heading show there are more categories off the edge. */
+.cats-wrap { position: relative; }
+.cats-wrap::before, .cats-wrap::after { content: ""; position: absolute; top: 0; bottom: 0; width: 56px; pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 1; }
+.cats-wrap::before { left: -18px; background: linear-gradient(90deg, var(--bg) 30%, rgba(255, 255, 255, 0)); }
+.cats-wrap::after { right: -18px; background: linear-gradient(270deg, var(--bg) 30%, rgba(255, 255, 255, 0)); }
+.cats-wrap.more-left::before, .cats-wrap.more-right::after { opacity: 1; }
+.cats-head { align-items: center; min-height: 32px; }
+.cats-arrows { display: flex; gap: 8px; }
+.cats-arrow { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: none; border-radius: 50%; background: var(--accent); color: #fff; }
+.cats-arrow:disabled { background: var(--accent-soft); color: var(--accent); opacity: 0.55; }
+.cats-arrow svg { width: 16px; height: 16px; }
 .cat { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; background: none; border: none; padding: 0; width: 64px; font-size: 12px; color: var(--hint); }
 .cat-circle {
   width: 58px; height: 58px; border-radius: 50%; background: var(--bg3); overflow: hidden;
