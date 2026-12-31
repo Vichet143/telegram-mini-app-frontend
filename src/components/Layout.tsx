@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+import { BackToTop } from "./BackToTop";
 import { tg } from "../lib/telegram";
 import { useIsAdmin } from "../lib/useIsAdmin";
 
@@ -74,6 +75,7 @@ export function Layout() {
       <main className="page">
         <Outlet />
       </main>
+      <BackToTop />
       <nav className="tabbar" aria-label="Main">
         <NavLink to="/" end className="tab" aria-label="Shop">
           <HomeIcon />

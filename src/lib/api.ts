@@ -228,8 +228,8 @@ export const adminApi = {
   createBanner: (b: Omit<Banner, "id">) => write<Banner>("/api/banners", "POST", b),
   updateBanner: (id: number, b: Partial<Omit<Banner, "id">>) => write<Banner>(`/api/banners/${id}`, "PATCH", b),
   deleteBanner: (id: number) => write<void>(`/api/banners/${id}`, "DELETE"),
-  orders: async (offset = 0, status = ""): Promise<Paginated<AdminOrderSummary>> => {
-    const q = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
+  orders: async (offset = 0, status = "", limit = PAGE_SIZE): Promise<Paginated<AdminOrderSummary>> => {
+    const q = new URLSearchParams({ limit: String(limit), offset: String(offset) });
     if (status) q.set("status", status);
     const r = await request<AdminOrderSummary[]>(`/api/admin/orders?${q}`, { auth: true });
     return { items: r.data, total: r.pagination?.total ?? r.data.length };
