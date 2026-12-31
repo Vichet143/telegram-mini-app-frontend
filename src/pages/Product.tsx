@@ -127,7 +127,28 @@ export function ProductPage() {
           </>
         )}
 
-        {sizes.some(Boolean) && (
+        {/* A one-of-a-kind piece has nothing to choose, so it just states what it is. */}
+        {variants.length === 1 && (variants[0]!.size || variants[0]!.color) && (
+          <dl className="option facts">
+            {variants[0]!.size && (
+              <div>
+                <dt>Size</dt>
+                <dd>{variants[0]!.size}</dd>
+              </div>
+            )}
+            {variants[0]!.color && (
+              <div>
+                <dt>Color</dt>
+                <dd>
+                  {isCssColor(variants[0]!.color) && <i className="swatch" style={{ background: variants[0]!.color }} />}
+                  {variants[0]!.color}
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
+
+        {variants.length > 1 && sizes.some(Boolean) && (
           <div className="option">
             <div className="option-label">Select Size</div>
             <div className="options">
@@ -149,7 +170,7 @@ export function ProductPage() {
           </div>
         )}
 
-        {forSize.some((v) => v.color) && (
+        {variants.length > 1 && forSize.some((v) => v.color) && (
           <div className="option">
             <div className="option-label">
               Select Color{variant?.color && <b>: {variant.color}</b>}

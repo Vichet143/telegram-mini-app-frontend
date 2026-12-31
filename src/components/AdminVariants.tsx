@@ -133,6 +133,49 @@ function SizeGroup({ items, all, busy, run, addVariant }: {
   );
 }
 
+/** The usual second-hand piece: one size, one color, one stock number, saved together. */
+function OneItem({ variant, busy, run, addVariant }: {
+  variant?: Variant;
+  busy: boolean;
+  run: Run;
+  addVariant: (size: string | null, color: string, stock: string) => Promise<boolean>;
+}) {
+  const toast = useToast();
+  const [size, setSize] = useState(variant?.size ?? "");
+  const [color, setColor] = useState(variant?.color ?? "");
+  const [stock, setStock] = useState(String(variant?.stock_quantity ?? 1));
+  const dirty = !variant || size.trim() !== (variant.size ?? "") || color.trim() !== (variant.color ?? "") || stock !== String(variant.stock_quantity);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (!stock) return toast("Enter the stock (0 or more).", "error");
+    if (!variant) return void (await addVariant(size, color, stock));
+    await run(() => adminApi.updateVariant(variant.id, { size: size.trim() || null, color: color.trim() || null, stock_quantity: Number(stock) }), "Saved");
+  }
+
+  return (
+    <form className="form add-form" onSubmit={save}>
+      {!variant && <p className="muted small">Not for sale yet. Save the stock so customers can buy it.</p>}
+      <div className="two">
+        <Field label="Size">
+          <input value={size} maxLength={50} onChange={(e) => setSize(e.target.value)} placeholder="M" />
+        </Field>
+        <Field label="Color">
+          <input value={color} maxLength={50} onChange={(e) => setColor(e.target.value)} placeholder="Blue" />
+        </Field>
+      </div>
+      <Field label="Stock" hint="Size and color can be left empty.">
+        <input inputMode="numeric" value={stock} onChange={(e) => setStock(digits(e.target.value))} />
+      </Field>
+      {dirty && (
+        <button className="btn btn-primary" disabled={busy}>
+          {busy ? "Saving…" : "Save stock"}
+        </button>
+      )}
+    </form>
+  );
+}
+
 export function Variants({ product, onChanged }: { product: Product; onChanged: () => void }) {
   const toast = useToast();
   const [size, setSize] = useState("");
@@ -142,6 +185,9 @@ export function Variants({ product, onChanged }: { product: Product; onChanged: 
 
   // Oldest first, so rows stay put after an edit.
   const variants = [...(product.product_variants ?? [])].sort((a, b) => a.id - b.id);
+  // Nothing extra is stored: a product with several sizes or colors always shows them all.
+  const [showMany, setShowMany] = useState(false);
+  const many = showMany || variants.length > 1;
   const groups = new Map<string, Variant[]>();
   for (const v of variants) {
     const key = (v.size ?? "").toLowerCase();
@@ -197,32 +243,49 @@ export function Variants({ product, onChanged }: { product: Product; onChanged: 
 
   return (
     <section className="admin-section">
-      <h3>Sizes, colors &amp; stock</h3>
-      {variants.length === 0 ? (
-        <p className="muted small">No sizes yet. Customers can only buy a product that has at least one.</p>
+      <h3>Size, color &amp; stock</h3>
+      <label className="switch-row">
+        <span>
+          <b>Multiple sizes &amp; colors</b>
+          <span className="muted small">{variants.length > 1 ? "Delete the extra ones to turn this off." : "Leave off for a one-of-a-kind piece."}</span>
+        </span>
+        <input type="checkbox" className="switch" checked={many} disabled={variants.length > 1} onChange={(e) => setShowMany(e.target.checked)} />
+      </label>
+      {!many ? (
+        <OneItem
+          key={variants.map((v) => `${v.id}:${v.size}:${v.color}:${v.stock_quantity}`).join()}
+          variant={variants[0]}
+          busy={busy}
+          run={run}
+          addVariant={addVariant}
+        />
       ) : (
-        <ul className="variants">
-          {[...groups].map(([key, items]) => (
-            <SizeGroup key={`${key}:${items[0]!.size}`} items={items} all={variants} busy={busy} run={run} addVariant={addVariant} />
-          ))}
-        </ul>
+        <>
+          {variants.length > 0 && (
+            <ul className="variants">
+              {[...groups].map(([key, items]) => (
+                <SizeGroup key={`${key}:${items[0]!.size}`} items={items} all={variants} busy={busy} run={run} addVariant={addVariant} />
+              ))}
+            </ul>
+          )}
+          <form className="form add-form" onSubmit={addSize}>
+            <div className="two">
+              <Field label="Size">
+                <input value={size} maxLength={50} onChange={(e) => setSize(e.target.value)} placeholder="M" />
+              </Field>
+              <Field label="Color">
+                <input value={color} maxLength={50} onChange={(e) => setColor(e.target.value)} placeholder="Blue" />
+              </Field>
+            </div>
+            <Field label="Stock">
+              <input inputMode="numeric" value={stock} onChange={(e) => setStock(digits(e.target.value))} />
+            </Field>
+            <button className="btn btn-secondary" disabled={busy}>
+              + Add size
+            </button>
+          </form>
+        </>
       )}
-      <form className="form add-form" onSubmit={addSize}>
-        <div className="two">
-          <Field label="Size">
-            <input value={size} maxLength={50} onChange={(e) => setSize(e.target.value)} placeholder="M" />
-          </Field>
-          <Field label="Color">
-            <input value={color} maxLength={50} onChange={(e) => setColor(e.target.value)} placeholder="Blue" />
-          </Field>
-        </div>
-        <Field label="Stock">
-          <input inputMode="numeric" value={stock} onChange={(e) => setStock(digits(e.target.value))} />
-        </Field>
-        <button className="btn btn-secondary" disabled={busy}>
-          + Add size
-        </button>
-      </form>
     </section>
   );
 }
